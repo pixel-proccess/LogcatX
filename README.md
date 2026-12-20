@@ -1,5 +1,7 @@
 # Logcat X
 
+Logcat X is a standalone Android debugging tool built with Kotlin and Compose Desktop. Stream and filter live Logcat output across multiple processes, inspect installed apps and their permissions, and transfer files over ADB without opening Android Studio.
+
 Logcat X 是一款开发中的桌面日志与设备调试工具。首版面向 Android，后续计划支持 Linux 和嵌入式设备。
 
 设计上，各类设备共用日志视图、搜索、标记和导出功能。设备操作按实际能力显示，例如连接无屏开发板时，界面可将投屏区域留给日志。
