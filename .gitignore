@@ -1,0 +1,27 @@
+# Local captures and work files
+/tmp/*
+!/tmp/.gitkeep
+*.log
+
+# Machine-specific configuration and signing material
+.env
+.env.*
+!.env.example
+local.properties
+*.jks
+*.keystore
+adbkey
+adbkey.pub
+
+# Editors and operating systems
+.idea/
+*.iml
+.DS_Store
+Thumbs.db
+
+# Gradle and Kotlin
+.gradle/
+.kotlin/
+/project/build/
+/project/out/
+/tmp/

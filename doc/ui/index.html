@@ -1,0 +1,131 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>Logcat X · 桌面交互设计稿</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#191b20;color:#dce0e8;font:13px 'Segoe UI','Microsoft YaHei',sans-serif;--line:#363940;--bg:#25272e;--mut:#969fad;--blue:#9baaff;height:100vh;display:flex;flex-direction:column;min-width:940px}header,footer,.bar,.row,nav,button,.pill,.tab,.tools,.query{display:flex;align-items:center;gap:9px}header,footer,.bar,.tab,.tools{background:var(--bg);padding:0 16px;flex-shrink:0}header{height:50px;border-bottom:1px solid #111318;gap:15px}b{font-weight:600}.brand{font-size:18px;letter-spacing:-.5px;margin-right:13px}.brand em{font-style:normal;color:var(--blue)}svg{width:17px;height:17px;flex:none;vertical-align:middle}button,input,select{font:inherit;color:inherit;background:transparent;border:none;outline:none}button,select{cursor:pointer}button{padding:6px 8px;border-radius:5px;white-space:nowrap;color:#c1c7d2;justify-content:center}button:hover,button:focus-visible{background:#393d48;color:white}button.on,.on{background:#394363;color:#b3c1ff}button svg{pointer-events:none}select{padding:5px}option{background:#25272e}i{width:1px;height:18px;background:#43454e;margin:0 5px}.sp{flex:1}.mut,small{color:var(--mut)}small{font-size:12px}.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#62d6a3}.bar{height:52px;border-bottom:1px solid var(--line);gap:12px}.pill,.query{background:#1b1d23;border:1px solid #41454f;padding:0 10px;border-radius:6px;height:33px}.pill select{min-width:155px}.pill svg{color:#adb6c8}.main{display:flex;flex:1;min-height:0}nav{flex-direction:column;background:#23252c;border-right:1px solid var(--line);width:66px;flex:none;padding:12px 0;gap:7px}nav button{flex-direction:column;width:50px;height:54px;font-size:11px;gap:6px;color:#a2abba}nav svg{width:21px;height:21px}section,aside{display:flex;flex-direction:column;min-height:0}section{flex:1;min-width:0}aside{width:clamp(288px,22vw,400px);background:#1f2127;border-left:1px solid #3a3e47}.tab{height:41px;border-bottom:1px solid var(--line);gap:14px;padding:0 12px}.tab strong{display:flex;align-items:center;gap:9px;border-bottom:2px solid var(--blue);height:100%;padding:0 6px;font-weight:500;color:#eef1ff}.tab strong svg{color:#a5b4ff}.tools{height:55px;gap:5px;padding:0 12px;border-bottom:1px solid var(--line)}.query{flex:1;min-width:110px;border-color:#596790;gap:5px}.query:focus-within{border-color:#91a3ff}.query input{width:100%;min-width:20px;font:14px Consolas,monospace;color:#bfcbff}.query svg{color:#aab4c6}.query button{padding:4px}.query input::placeholder{color:#88909e}#list,.scroll{flex:1;overflow:auto;scrollbar-color:#494d58 transparent;scrollbar-width:thin}.log{display:grid;grid-template-columns:24px 119px 108px 140px 163px 37px minmax(260px,1fr);align-items:center;padding:0 10px;min-width:890px;font:14px/27px Consolas,monospace;cursor:default}.log span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;padding-right:6px}.log span:nth-child(-n+3){color:#919bab}.log span:nth-child(5){color:#929aaa}.log:hover,.item:hover{background:#2b2e37}.log.sel,.item.sel{background:#303d60;box-shadow:inset 3px 0 #91a3ff}.head,.head:hover{background:#22252b;color:#a7afbf;font:12px/32px 'Segoe UI','Microsoft YaHei';position:sticky;top:0;border-bottom:1px solid #31343c;z-index:1}.log b{width:19px;border-radius:4px;font:bold 13px/18px Consolas;text-align:center;color:#181b21}.E{background:#382329;color:#ff9299}.W{color:#efc281}.log.wrap span:last-child{white-space:pre-wrap;overflow-wrap:anywhere}.detail{background:#1d2026;border-top:1px solid #40434c}.detail pre{margin:12px 20px 17px;font:14px/23px Consolas,monospace;overflow:auto;color:#b4bdce}.detail button{padding:4px}.detail a{color:#91adff;text-decoration:underline}.badge{padding:2px 7px;background:#383c48;border-radius:5px;font-size:11px}.phoneArea{display:grid;place-items:center;flex:1;min-height:0;container-type:size}.phone{position:relative;height:min(94cqh,174cqw);aspect-ratio: .49;background:#111718;overflow:hidden;border-radius:12cqw;box-shadow:0 0 0 5px #07090c,0 0 0 6px #565961,0 10px 25px #0005;container-type:inline-size;color:#fff}.phone .map{width:100%;height:100%;position:absolute;inset:0}.mobile{position:absolute;inset:0;font-size:4.5cqw}.mobile .row{padding:4cqw 7cqw;gap:2cqw}.mobile svg{width:5cqw;height:5cqw}.sheet{position:absolute;bottom:0;width:100%;border-radius:10cqw 10cqw 0 0;padding:6cqw 7cqw 4cqw;background:#141b1c}.sheet label{color:#a4b5b6;font-size:4cqw}.sheet h1{font:600 18cqw/1.1 'Segoe UI';margin:0;letter-spacing:-1cqw}.sheet .row{padding:4cqw 0 6cqw;justify-content:space-between;font-size:7cqw}.sheet button{background:#aeff72;color:#142414;font-weight:bold;width:100%;height:15cqw;border-radius:10cqw}.controls{justify-content:center;gap:14px;padding:8px 0 12px}.controls button{border:1px solid #3c4049;padding:8px 14px}footer{height:28px;font-size:12px;color:#a6afbf;border-top:1px solid var(--line)}.item{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:10px;padding:0 20px;height:42px;align-items:center;border-bottom:1px solid #2e313a}.item svg{margin-right:10px;color:#98abff}.item span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pane{max-width:820px;margin:25px auto;padding:0 28px}.pane .row{border-bottom:1px solid var(--line);padding:17px 0}.pane h3{margin:26px 0 8px;color:#bec9ff}dialog{color:inherit;background:#272a32;border:1px solid #545b68;border-radius:10px;min-width:370px;box-shadow:0 15px 45px #0006}dialog::backdrop{background:#0006}dialog button{justify-content:start;width:100%;padding:11px}#toast{position:fixed;bottom:48px;left:50%;transform:translateX(-50%);padding:10px 24px;background:#41495e;border-radius:7px;z-index:5}[hidden]{display:none!important}@media(max-width:1370px){.log{grid-template-columns:21px 108px 91px 122px 35px minmax(200px,1fr);min-width:620px;font-size:13px}.log span:nth-child(5){display:none}.tools{gap:1px}.bar{gap:5px}}@media(max-height:820px){.detail pre{max-height:70px;margin:8px 16px}.log{line-height:24px}}@media(max-width:1150px){.bar .mut,header .menu,.hide{display:none}.log{grid-template-columns:20px 100px 110px 32px 1fr;min-width:500px}.log span:nth-child(3){display:none}}
+</style>
+<header><svg style="width:29px;height:29px" viewBox="0 0 32 32"><path fill="#98aaff" d="M1 4h8l9 12L9 28H1l9-12z"/><path fill="#7889fc" d="M31 4h-8l-8 12 8 12h8l-9-12z"/></svg><b class="brand">Logcat <em>X</em></b><div class="row menu" id="menus"></div><div class="sp"></div><small>交互原型 · 模拟数据</small><i></i><div id="top" class="row"></div></header>
+<div class="bar"><div class="pill"><span class="dot"></span><select id="device"><option>Pixel 8 Pro　·　API 35</option><option>Pixel 7　·　API 34</option></select></div><div class="pill" id="apps"><select id="app"><option>com.stride.run</option><option>所有应用</option><option>com.android.systemui</option></select></div><i></i><span class="mut" id="serial"></span><div class="sp"></div><div class="row" id="actions"></div></div>
+<div class="main"><nav id="nav"></nav><section id="work"></section><aside id="side"></aside></div>
+<footer id="status"></footer><dialog id="popup"></dialog><div id="toast" hidden></div>
+<script>
+const $=id=>document.getElementById(id), paths={
+log:'M3 5h18v14H3z M7 9l3 3-3 3m6 0h4',folder:'M2 6V4h8l2 3h10v13H2z M2 10h20',grid:'M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h6v6h-6z',phone:'M7 2h10q2 0 2 2v16q0 2-2 2H7q-2 0-2-2V4q0-2 2-2M10 19h4',star:'M12 2l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z',gear:'M3 6h6m4 0h8M3 18h11m4 0h3M11 4a2 2 0 1 1-.01 0M16 16a2 2 0 1 1-.01 0M3 12h2m4 0h12M7 10a2 2 0 1 1-.01 0',camera:'M3 7h5l2-3h4l2 3h5v13H3z M12 10a3.5 3.5 0 1 1-.01 0',side:'M3 4h18v16H3z M15 4v16',plus:'M5 12h14M12 5v14',close:'M6 6l12 12M18 6L6 18',pause:'M8 5v14M16 5v14',play:'M6 4l13 8-13 8z',trash:'M3 6h18M9 3h6M6 6l1 15h10l1-15M10 10v7M14 10v7',search:'M10 3a7 7 0 1 1-.01 0M15 15l6 6',history:'M3 5v5h5M3 10a9 9 0 1 1 1 7M12 7v6l4 2',down:'M12 3v13m-6-6 6 6 6-6M4 20h16',save:'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',wrap:'M3 5h18M3 11h14a4 4 0 0 1 0 8h-5l2-2m-2 2 2 2M3 17h4',copy:'M8 8h12v13H8z M4 16V3h12',back:'M16 4L7 12l9 8',home:'M12 4a8 8 0 1 1-.01 0',square:'M5 5h14v14H5z',wifi:'M2 8Q12 0 22 8M6 12q6-5 12 0M10 16q2-2 4 0M12 20h.1',expand:'M4 10V4h6m4 0h6v6M4 14v6h6m4 0h6v-6',file:'M5 3h9l5 5v13H5z M14 3v6h5',up:'M12 20V5m-6 6 6-6 6 6',flag:'M5 21V4h14l-3 5 3 5H5',refresh:'M3 4v6h6M3 10a9 9 0 1 1 2 8',filter:'M3 4h18l-7 9v6l-4 2v-8z'}
+const icon=k=>k?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[k]+'"/></svg>':''
+const btn=(k,t,a,l='',on=false)=>'<button title="'+t+'" aria-label="'+t+'" data-a="'+a+'" class="'+(on?'on':'')+'">'+icon(k)+l+'</button>',sp='<div class="sp"></div>',sep='<i></i>'
+let page=0,mirror=true,selected=15,query='',level=0,wrap=false,follow=false,paused=false,cleared=false,folder='',timer,marked=new Set(),favorites=['level:ERROR','tag:OkHttp','message:timeout'],historyQ=[],visible=[],tab=1,queries=[''],running=true
+const pages=['日志','文件','应用','设备','收藏','设置'],levels=['VERBOSE','DEBUG','INFO','WARN','ERROR'],colors=['#999fab','#78adff','#6dd4a3','#f7be67','#ff7883'],tags={ActivityTaskManager:'#c79bfa',ActivityThread:'#dc97c4',StrideApp:'#bca1ff',RunService:'#70d1bc',LocationEngine:'#80bcff',MapRenderer:'#d2adf6',OkHttp:'#e5be7a',SyncWorker:'#fa9baf',RoomDatabase:'#a5b7ff',Choreographer:'#cfab84',SensorManager:'#86d0d7',SystemUI:'#d9a8ed'}
+const raw=[
+'I ActivityThread Application com.stride.run bound successfully',
+'D StrideApp onCreate() • initializing components',
+'I RunService Foreground service started',
+'D RoomDatabase Opened database stride.db (version 8)',
+'I LocationEngine GPS provider enabled, accuracy = 4.2m',
+'D MapRenderer Style loaded in 124 ms',
+'D SensorManager Step counter registered',
+'I RunService Tracking resumed • session #284',
+'D LocationEngine Updated position  31.2304, 121.4737',
+'D OkHttp --> GET /v1/routes/284',
+'I OkHttp <-- 200 OK (148ms, 2.4 KB)',
+'D MapRenderer Rendered 326 route points',
+'W Choreographer Skipped 32 frames! Main thread busy.',
+'D RunService Distance updated: 5.24 km',
+'D OkHttp --> POST /v1/activities/sync',
+'E SyncWorker Upload failed: java.net.SocketTimeoutException',
+'W SyncWorker Retry scheduled in 30s (attempt 2/3)',
+'I RoomDatabase Activity saved locally • id=284',
+'D LocationEngine Location accuracy changed: 3.8m',
+'D MapRenderer Camera moved to current location',
+'I RunService Elapsed time: 00:28:36, pace: 05:27/km',
+'D SensorManager Step count = 6328',
+'D StrideApp onWindowFocusChanged: true',
+'I LocationEngine Provider status: AVAILABLE',
+'D RunService Heart rate sample: 152 bpm',
+'I MapRenderer Route layer updated',
+'D RunService Notification refreshed',
+'I SystemUI Status bar updated','D SystemUI Battery level: 87%']
+const rows=raw.map((r,id)=>{let [lv,tag,...m]=r.split(' '),sys=tag=='SystemUI';return {id,lv,tag,msg:m.join(' '),time:'10:24:'+String(12+Math.floor(id*.78)).padStart(2,'0')+'.'+(102+id*137%895),proc:sys?'1562-1562':('8421-'+[8421,8459,8553,8641][id%4]),pkg:sys?'com.android.systemui':'com.stride.run'}})
+function phone(){
+let streets=''
+for(let n=-6;n<16;n++) streets+='<path d="M'+(n*36)+' -80v600 M-180 '+(n*32)+'h780" stroke="'+(n%4?'#313e44':'#44535a')+'" stroke-width="'+(n%4?3:6)+'"/>'
+return `<div class="phoneArea"><div class="phone"><svg viewBox="0 0 300 612" class="map" preserveAspectRatio="none"><defs><pattern id="block" width="23" height="28" patternUnits="userSpaceOnUse"><path d="M1 1h21v26H1z" fill="#263338"/></pattern></defs><rect width="300" height="612" fill="#222b30"/><g transform="rotate(-24 150 160)"><rect x="-150" y="-100" width="600" height="580" fill="url(#block)"/><path fill="#244736" d="M1 96h105v62H1zM147 194h67v125h-67zM255 1h120v125H255z"/>${streets}</g><path d="M-20 340Q40 240 128 247T330 110" stroke="#17262c" fill="none" stroke-width="46"/><path d="M-20 340Q40 240 128 247T330 110" stroke="#285571" fill="none" stroke-width="37"/><path d="M0 74L305 310M-10 172L306 30M15 0L185 385" stroke="#506068" stroke-width="5"/><path d="M92 242L65 181 96 166 81 134 174 92 204 157 240 141 258 182 220 199 192 238 146 259 135 235 112 246" fill="none" stroke="#b2ff72" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="92" cy="242" r="6" fill="#141b1c" stroke="white" stroke-width="3"/><circle cx="112" cy="246" r="17" fill="#acff7244"/><circle cx="112" cy="246" r="7" fill="#a8ff70" stroke="white" stroke-width="3"/><circle cx="150" cy="14" r="6" fill="#080b10"/></svg>
+<div class="mobile"><div class="row" style="padding-top:2cqw;font-size:4cqw"><b>10:24</b>${sp+icon('wifi')} ▰</div><div class="row"><strong style="font:italic 900 6cqw Segoe UI;letter-spacing:-.3cqw">STRIDE<span style="color:#aeff72">.</span></strong>${sp}<span style="color:#afff76;font-size:4cqw">● GPS</span></div>
+<div class="sheet"><label>跑步距离 / km</label><h1>5.24</h1><div class="row"><div><label>运动时长</label><br>28:36</div><div><label>平均配速</label><br>5′27″</div><div><label>心率</label><br>152</div></div>${btn(running?'pause':'play','运动控制','run',running?'暂停运动':'继续运动')}<div style="width:38%;height:1.2cqw;margin:6cqw auto 0;background:white;border-radius:5px"></div></div></div></div></div>`}
+function shell(){
+$('menus').innerHTML=['文件','视图','工具','帮助'].map((x,n)=>btn('',x,'menu'+n,x)).join('')
+$('top').innerHTML=btn('gear','设置','p5')
+$('serial').textContent=$('device').selectedIndex?'模拟器　emulator-5554':'USB　·　Android 15'
+$('actions').innerHTML=btn('camera','模拟截图','shot','截图')+btn('side','切换设备画面','mirror','设备投屏',mirror)
+$('nav').innerHTML=pages.map((x,n)=>(n==5?sp:'')+btn(['log','folder','grid','phone','star','gear'][n],x,'p'+n,x,page==n)).join('')
+$('side').hidden=!mirror
+$('side').innerHTML='<div class="tab"><b>设备画面</b>'+sp+btn('expand','放大画面','expand')+btn('close','收起','mirror')+'</div><div class="row" style="padding:15px 20px 6px"><span class="dot"></span>'+$('device').value.split('　')[0]+sp+'<small>1080 × 2244</small></div>'+phone()+'<div class="row controls">'+btn('back','返回','demo')+btn('home','主页','demo')+btn('square','最近任务','demo')+sep+btn('camera','截图','shot')+'</div>'
+render()}
+function render(){if(page)return other()
+$('work').innerHTML='<div class="tab">'+queries.map((x,n)=>n==tab-1?'<strong>'+icon('log')+'Logcat '+(n+1)+(queries.length>1?btn('close','关闭标签','remove'):'')+'</strong>':btn('','切换标签','tab'+n,'Logcat '+(n+1))).join('')+btn('plus','新建日志标签','new')+sp+btn('save','导出示例日志','export','导出')+'</div><div class="tools">'+btn(paused?'play':'pause',paused?'继续':'暂停','pause','',paused)+btn('trash','清空视图','clear')+sep+'<div class="query">'+icon('search')+'<input id="q" aria-label="过滤日志" placeholder="过滤日志   tag:  package:  message:  level:">'+btn('close','清除查询','reset')+btn('history','查询历史','history')+btn('star','收藏查询','fav')+'</div><select id="level">'+levels.map((x,i)=>'<option>'+(i?x:'全部级别')+'</option>').join('')+'</select>'+sep+btn('wrap','自动换行','wrap','',wrap)+btn('down','跟随最新日志','follow','',follow)+'</div><div id="list"></div><div class="detail" id="detail"></div>'
+$('q').value=query;$('q').oninput=e=>{query=e.target.value;queries[tab-1]=query;filter()};$('q').onchange=()=>{if(query)historyQ.unshift(query)}
+$('level').selectedIndex=level;$('level').onchange=e=>{level=e.target.selectedIndex;filter()};filter()}
+function filter(){
+visible=rows.filter(r=>!cleared&&($('app').selectedIndex==1||r.pkg==$('app').value)&&'VDIWE'.indexOf(r.lv)>=level&&query.toLowerCase().trim().split(/ +/).every(q=>{let neg=q.startsWith('-');if(neg)q=q.slice(1);let [k,v]=q.split(':');return neg!=(k=='level'&&v?'VDIWE'.indexOf(r.lv)>=levels.findIndex(l=>l.startsWith(v.toUpperCase())):(v!==undefined?({tag:r.tag,package:r.pkg,message:r.msg}[k]||''):r.tag+' '+r.msg).toLowerCase().includes(v??q))}))
+$('list').innerHTML='<div class="log head"><span></span><span>时间</span><span>PID-TID</span><span>Tag</span><span>应用包名</span><span>级别</span><span>消息</span></div>'+visible.map(r=>'<div data-a="row'+r.id+'" class="log '+r.lv+(r.id==selected?' sel':'')+(wrap?' wrap':'')+'"><span data-a="mark'+r.id+'" title="标记此行">'+(marked.has(r.id)?'🔖':'')+'</span><span>'+r.time+'</span><span>'+r.proc+'</span><span style="color:'+tags[r.tag]+'">'+r.tag+'</span><span>'+r.pkg+'</span><b style="background:'+colors['VDIWE'.indexOf(r.lv)]+'">'+r.lv+'</b><span>'+r.msg+'</span></div>').join('')+(visible.length?'':'<center style="padding:60px">没有日志　'+btn('refresh','恢复示例','restore','恢复示例')+'</center>')
+let r=visible.find(r=>r.id==selected)
+$('detail').hidden=!r
+if(r)$('detail').innerHTML='<div class="tab"><strong>日志详情</strong><small>'+r.time+'　·　'+r.tag+'</small>'+sp+btn('flag','标记','mark'+r.id,'',marked.has(r.id))+btn('copy','复制详情','copy')+btn('close','关闭','dismiss')+'</div><pre id="trace">'+(r.lv=='E'?'<span style="color:#ff919c">java.net.SocketTimeoutException: timeout</span>\n    at okhttp3.internal.http2.Http2Stream.takeHeaders(<a>Http2Stream.kt:148</a>)\n    at com.stride.run.data.SyncWorker.upload(<a>SyncWorker.kt:86</a>)':r.msg+'\n'+r.pkg+'    '+r.proc)+'</pre>'
+if(r&&list.clientHeight<450)list.querySelector('.sel')?.scrollIntoView({block:'center'});status()}
+function status(){$('status').innerHTML='<span class="dot"></span>已连接　'+$('device').value+sep+(page?'模拟数据':(paused?'已暂停':'实时日志')+'　'+visible.length+' / '+rows.length+' 条　'+sep+'　<span style="color:#ff8995">●</span> '+visible.filter(r=>r.lv=='E').length+' 错误　<span style="color:#efbf75">●</span> '+visible.filter(r=>r.lv=='W').length+' 警告')+sp+(page?'Logcat X':(follow?'跟随滚动':'自由滚动')+sep+'UTF-8')}
+function other(){
+let h='<div class="tab"><strong>'+pages[page]+(page==1||page==2?'管理':page==3?'信息':'')+'</strong>'+sp+$('device').value+'</div>', data=[],titles=[]
+if(page==1||page==2){
+let f=page==1
+titles=f?['名称','类型','大小','修改时间']:['应用名称','版本','占用空间','操作']
+data=f?(folder?[[folder=='DCIM'?'Camera.jpg':'stride-demo.json','文件','824 KB','今天 10:21']]:['Android','DCIM','Documents','Download','Movies','Music','Pictures','Recordings'].map(x=>[x,'文件夹','—','今天 09:41'])):[['Stride · com.stride.run','2.3.1','64 MB','查看日志'],['系统界面 · com.android.systemui','15','26 MB','查看日志']]
+h+='<div class="tools">'+(f?btn('up','上一级','parent')+' /sdcard/'+folder+sp+btn('up','上传','demo','上传')+btn('save','下载','demo','下载'):'示例应用'+sp+btn('plus','安装 APK','demo','安装 APK'))+'</div><div class="scroll"><div class="item head">'+titles.map(x=>'<span>'+x+'</span>').join('')+'</div>'+data.map((d,n)=>'<div class="item" data-a="'+(f?folder?'demo':'dir'+d[0]:'app'+n)+'">'+d.map((x,i)=>'<span>'+(i?'':icon(f?folder?'file':'folder':'grid'))+x+'</span>').join('')+'</div>').join('')+'</div>'
+}else{
+h+='<div class="scroll"><div class="pane"><h3>'+['','','','当前设备','常用查询','日志显示'][page]+'</h3>'
+if(page==3)h+=['型号','Android 版本','连接方式','电池电量','可用存储'].map((x,n)=>'<div class="row">'+x+sp+[$('device').value,$('device').selectedIndex?'14':'15',$('device').selectedIndex?'模拟器':'USB','87%','83.2 GB / 128 GB'][n]+'</div>').join('')+'<div class="row">'+btn('camera','截图','shot','截图')+btn('side','投屏','mirror','切换投屏')+'</div>'
+if(page==4)h+=favorites.map((x,n)=>'<div class="row">'+icon('star')+'<code>'+esc(x)+'</code>'+sp+btn('play','应用','use'+n,'应用')+btn('trash','移除','del'+n)+'</div>').join('')+'<h3>标记日志</h3>'+([...marked].map(n=>btn('flag','定位','jump'+n,rows[n].time+'　'+rows[n].tag)).join('')||'点击日志详情中的旗帜即可标记。')
+if(page==5)h+=['自动换行','跟随最新日志','显示设备投屏'].map((x,i)=>'<div class="row">'+x+sp+btn('',x,['wrap','follow','mirror'][i],[wrap,follow,mirror][i]?'已开启':'已关闭',[wrap,follow,mirror][i])+'</div>').join('')+'<h3>关于</h3>Logcat X　·　桌面交互设计稿　/　模拟数据'
+h+='</div></div>'}
+$('work').innerHTML=h;status()}
+function esc(s){let a=document.createElement('div');a.textContent=s;return a.innerHTML}
+function tip(x){clearTimeout(timer);$('toast').hidden=false;$('toast').textContent=x;timer=setTimeout(()=>$('toast').hidden=true,2100)}
+function pop(h){$('popup').innerHTML=h;$('popup').showModal()}
+function apply(q){query=q;queries[tab-1]=q;level=0;page=0;cleared=false;selected=-1;shell()}
+document.onclick=e=>{
+let a=e.target.closest('[data-a]')?.dataset.a
+if(e.target==$('popup')||a)$('popup').close()
+if(!a)return
+let n=Number(a.match(/\d+$/)?.[0])
+if(/^p\d/.test(a)){page=n;shell();return}
+if(a.startsWith('row')){selected=n;follow=false;document.querySelector('[data-a=follow]').classList.remove('on');filter();$('list').querySelector('.sel')?.scrollIntoView({block:'nearest'});return}
+if(a.startsWith('mark')){marked.has(n)?marked.delete(n):marked.add(n);filter();return}
+if(a.startsWith('menu'))return pop([btn('folder','文件','p1','设备文件')+btn('save','导出','export','导出日志'),btn('side','投屏','mirror','设备投屏')+btn('wrap','换行','wrap','自动换行'),btn('camera','截图','shot','模拟截图')+btn('gear','设置','p5','设置'),'<h3>Logcat X · 原型说明</h3><p>本地模拟数据，无需连接设备。</p><p>支持关键词、tag:、package:、message: 和 level:。</p><p>空格表示同时满足，短横线表示排除。</p><p>截图、传输和系统按键仅演示入口。</p>'][n])
+if(a.startsWith('dir')){folder=a.slice(3);return other()}
+if(a.startsWith('app')){$('app').selectedIndex=n?2:0;return apply('')}
+if(a.startsWith('use'))return apply(favorites[n])
+if(a.startsWith('hisQ'))return apply(historyQ[n])
+if(a.startsWith('del')){favorites.splice(n,1);return other()}
+if(a.startsWith('jump')){$('app').selectedIndex=1;apply('');selected=n;filter();return}
+if(a.startsWith('tab')){tab=n+1;query=queries[n];return render()}
+switch(a){
+case 'run':running=!running;break
+case 'parent':folder='';break
+case 'expand':$('side').style.width=$('side').style.width?'':'36vw';return
+case 'mirror':mirror=!mirror;break
+case 'shot':return pop('<h3>截图预览 · 模拟</h3><div style="display:flex;height:60vh;flex-direction:column">'+phone()+'</div>'+btn('close','关闭','ok','关闭预览'))
+case 'ok':return
+case 'demo':return tip('仅演示操作入口，未连接真实设备')
+case 'clear':cleared=true;break
+case 'restore':$('app').selectedIndex=0;return apply('')
+case 'pause':paused=!paused;tip(paused?'已暂停 · 模拟日志流':'已恢复 · 模拟日志流');break
+case 'wrap':wrap=!wrap;break
+case 'follow':follow=!follow;break
+case 'dismiss':selected=-1;break
+case 'copy':return navigator.clipboard.writeText($('trace').innerText).then(()=>tip('已复制')).catch(()=>tip('请手动选择文本复制'))
+case 'reset':return apply('')
+case 'fav':if(!query)return tip('请先输入查询条件');if(!favorites.includes(query))favorites.push(query);return tip('已加入收藏')
+case 'history':return pop('<h3>最近查询</h3>'+(historyQ.map((x,n)=>btn('history','应用','hisQ'+n,esc(x))).join('')||'暂无查询记录')+'<h3>收藏</h3>'+favorites.map((x,n)=>btn('star','应用','use'+n,esc(x))).join(''))
+case 'new':queries.push('');tab=queries.length;query='';break
+case 'remove':queries.splice(tab-1,1);tab=1;query=queries[0];break
+case 'export':let link=document.createElement('a');link.href=URL.createObjectURL(new Blob([visible.map(r=>[r.time,r.proc,r.tag,r.pkg,r.lv,r.msg].join(' ')).join('\n')]));link.download='LogcatX-demo.log';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);return}
+shell();if(a=='follow'&&follow&&!page)$('list').scrollTop=$('list').scrollHeight}
+$('device').onchange=()=>{shell();tip('已切换模拟设备，共用示例数据')};$('app').onchange=shell
+shell()
+</script></html>
