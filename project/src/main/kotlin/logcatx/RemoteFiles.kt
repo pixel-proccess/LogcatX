@@ -31,38 +31,38 @@ class FileTransfer(val serial: String, val browser: FileBrowserState, val entry:
 fun Workspace.FileTransfers() {
     val task = transfer ?: return
     if (task.conflict.isNotEmpty()) {
-        DarkDialog("确认覆盖", 460, 155, { task.overwrite.complete(false) }) {
-            Label("设备中已存在同名文件", mod = Modifier.padding(12.dp))
+        DarkDialog("Confirm overwrite", 460, 155, { task.overwrite.complete(false) }) {
+            Label("A file with this name already exists on the device", mod = Modifier.padding(12.dp))
             Bar(48) {
                 Label(task.conflict, amber, mod = Modifier.weight(1f))
-                Tool(Icons.Outlined.Check, "覆盖", true) { task.overwrite.complete(true) }
+                Tool(Icons.Outlined.Check, "Overwrite", true) { task.overwrite.complete(true) }
             }
         }
     }
     LaunchedEffect(task) {
         try {
-            val adb = AdbClient(findAdb() ?: error("未找到 ADB"))
+            val adb = AdbClient(findAdb() ?: error("ADB not found"))
             val entry = task.entry
             if (entry == null) {
-                val file = chooseLocal("上传到 · ${task.dir.path}") ?: return@LaunchedEffect
+                val file = chooseLocal("Upload to · ${task.dir.path}") ?: return@LaunchedEffect
                 val existing = adb.listDirectory(task.serial,task.dir).find { it.name == file.name }
                 if (existing != null) {
-                    check(existing.regular) { "同名目录或链接已存在" }
+                    check(existing.regular) { "A folder or link with this name already exists" }
                     task.conflict = file.name
                     if (!task.overwrite.await()) return@LaunchedEffect
                     task.conflict = ""
                 }
                 adb.uploadFile(task.serial,task.dir,file,existing != null)
                 task.browser.refresh++
-                notice = "上传完成 · ${file.name}"
+                notice = "Uploaded · ${file.name}"
             } else {
-                val file = chooseLocal("下载文件",entry.name) ?: return@LaunchedEffect
+                val file = chooseLocal("Download file",entry.name) ?: return@LaunchedEffect
                 adb.downloadFile(task.serial,task.dir,entry,file,replace = true)
-                notice = "下载完成 · ${file.path}"
+                notice = "Downloaded · ${file.path}"
             }
         } catch (e: Exception) {
             if (e is CancellationException) throw e
-            notice = "传输失败 · ${e.message}"
+            notice = "Transfer failed · ${e.message}"
         } finally {
             if (transfer === task) transfer = null
         }
@@ -80,7 +80,7 @@ private fun fileSize(bytes: Long) = when {
 fun Workspace.RemoteFiles() {
     val serial = active?.takeIf { it.online }?.serial
     if (serial == null) {
-        Label("请选择已授权的设备", muted, mod = Modifier.padding(16.dp))
+        Label("Select an authorized device", muted, mod = Modifier.padding(16.dp))
         return
     }
     val browser = fileBrowser
@@ -92,7 +92,7 @@ fun Workspace.RemoteFiles() {
         try {
             if (target != dir.path) browser.dir = DeviceDir(target)
             path = target
-        } catch (_: IllegalArgumentException) { notice = "请输入有效的绝对路径" }
+        } catch (_: IllegalArgumentException) { notice = "Enter a valid absolute path" }
     }
     key(browser, dir, browser.refresh) {
         var entries by remember { mutableStateOf<List<DeviceFile>?>(null) }
@@ -100,44 +100,44 @@ fun Workspace.RemoteFiles() {
         var selected by remember { mutableStateOf<DeviceFile?>(null) }
         LaunchedEffect(Unit) {
             try {
-                val adb = AdbClient(findAdb() ?: error("未找到 ADB"))
+                val adb = AdbClient(findAdb() ?: error("ADB not found"))
                 entries = adb.listDirectory(serial,dir)
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 if (cache != null && !cache.external && browser.fallback && browser.dir == dir) {
-                    notice = "内部缓存不可读，已切换到外部缓存"
+                    notice = "Internal cache unavailable. Switched to external cache."
                     browser.dir = DeviceDir.cache(cache.app,true)
                 } else error = when {
-                    e.message?.contains("No such file") == true -> "目录不存在或尚未创建"
-                    cache?.external == false -> "内部缓存不可读，请检查应用是否允许调试"
-                    else -> "无法读取目录 · ${e.message}"
+                    e.message?.contains("No such file") == true -> "Folder does not exist"
+                    cache?.external == false -> "Cannot read internal cache. Check whether the app is debuggable."
+                    else -> "Cannot read folder · ${e.message}"
                 }
             } finally { browser.fallback = false }
         }
         Bar(46) {
-            Tool(Icons.Outlined.Home,"共享存储") { browser.dir = DeviceDir() }
-            dir.parent?.let { parent -> Tool(Icons.Outlined.ArrowUpward,"上一级") { browser.dir = parent } }
+            Tool(Icons.Outlined.Home,"Shared storage") { browser.dir = DeviceDir() }
+            dir.parent?.let { parent -> Tool(Icons.Outlined.ArrowUpward,"Up one level") { browser.dir = parent } }
             if (cache != null) {
-                Tool(Icons.Outlined.Lock,"内部缓存",on = !cache.external) { browser.dir = DeviceDir.cache(cache.app,false) }
-                Tool(Icons.Outlined.SdStorage,"外部缓存",on = cache.external) { browser.dir = DeviceDir.cache(cache.app,true) }
+                Tool(Icons.Outlined.Lock,"Internal cache",on = !cache.external) { browser.dir = DeviceDir.cache(cache.app,false) }
+                Tool(Icons.Outlined.SdStorage,"External cache",on = cache.external) { browser.dir = DeviceDir.cache(cache.app,true) }
             }
             PathField(path, { path = it }, ::go)
-            Tool(Icons.Outlined.ArrowForward,"前往",action = ::go)
-            Tool(Icons.Outlined.Refresh,"刷新") { path = dir.path; browser.refresh++ }
+            Tool(Icons.Outlined.ArrowForward,"Go",action = ::go)
+            Tool(Icons.Outlined.Refresh,"Refresh") { path = dir.path; browser.refresh++ }
             if (transfer == null && entries != null && path == dir.path) {
-                Tool(Icons.Outlined.FileUpload,"上传文件") { transfer = FileTransfer(serial,browser,null) }
+                Tool(Icons.Outlined.FileUpload,"Upload file") { transfer = FileTransfer(serial,browser,null) }
                 selected?.let { file ->
-                    Tool(Icons.Outlined.FileDownload,"下载所选文件") { transfer = FileTransfer(serial,browser,file) }
+                    Tool(Icons.Outlined.FileDownload,"Download selected file") { transfer = FileTransfer(serial,browser,file) }
                 }
             }
         }
         Bar(33) {
-            Label("名称", muted, mod = Modifier.weight(1f))
-            Label("大小", muted, mod = Modifier.width(90.dp))
-            Label("修改时间", muted, mod = Modifier.width(179.dp))
+            Label("Name", muted, mod = Modifier.weight(1f))
+            Label("Size", muted, mod = Modifier.width(90.dp))
+            Label("Modified", muted, mod = Modifier.width(179.dp))
         }
         if (entries.isNullOrEmpty()) {
-            Label(error.ifBlank { if (entries == null) "读取中…" else "目录为空" },
+            Label(error.ifBlank { if (entries == null) "Loading…" else "Empty folder" },
                 if (error.isEmpty()) muted else amber, mod = Modifier.padding(16.dp))
         } else {
             val scroll = rememberLazyListState()
@@ -149,7 +149,7 @@ fun Workspace.RemoteFiles() {
                                 when {
                                     file.directory -> browser.dir = dir.child(file.name)
                                     file.regular -> selected = if (selected == file) null else file
-                                    else -> notice = "不支持传输链接或特殊文件"
+                                    else -> notice = "Links and special files cannot be transferred"
                                 }
                             }.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -162,7 +162,7 @@ fun Workspace.RemoteFiles() {
                             Label(if (file.regular) fileSize(file.size) else "—", muted, 12, mod = Modifier.width(90.dp))
                             Label(timestamp.format(Instant.ofEpochSecond(file.modified)), muted, 12, mod = Modifier.width(142.dp))
                             Box(Modifier.width(31.dp)) {
-                                if (file.regular && transfer == null) Tool(Icons.Outlined.FileDownload,"下载") {
+                                if (file.regular && transfer == null) Tool(Icons.Outlined.FileDownload,"Download") {
                                     transfer = FileTransfer(serial,browser,file)
                                 }
                             }

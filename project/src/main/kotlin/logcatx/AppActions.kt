@@ -19,7 +19,7 @@ import java.io.IOException
 import kotlinx.coroutines.*
 
 enum class AppAction(val title: String) {
-    CACHE("缓存目录"), PERMISSIONS("权限清单"), EXPORT("导出 APK")
+    CACHE("Cache folder"), PERMISSIONS("Permissions"), EXPORT("Export APK")
 }
 
 data class AppRequest(val app: InstalledApp, val action: AppAction, val serial: String)
@@ -32,17 +32,17 @@ fun Workspace.AppActions() {
     if (request.action == AppAction.EXPORT) {
         LaunchedEffect(request) {
             try {
-                val adb = client ?: throw IOException("未找到 ADB")
+                val adb = client ?: throw IOException("ADB not found")
                 val paths = adb.apkPaths(request.serial, app)
                 val ext = if (paths.size > 1) ".zip" else ".apk"
-                val file = chooseLocal("导出 APK", app.packageName + ext, ext) ?: return@LaunchedEffect
+                val file = chooseLocal("Export APK", app.packageName + ext, ext) ?: return@LaunchedEffect
                 ensureActive()
                 exporting = true
                 adb.exportApks(request.serial, paths, file)
-                notice = "已导出 ${paths.size} 个 APK · ${file.name}"
+                notice = "APKs exported: ${paths.size} · ${file.name}"
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
-                notice = "导出失败：${e.message}"
+                notice = "Export failed: ${e.message}"
             } finally {
                 if (appRequest === request) {
                     exporting = false
@@ -53,13 +53,13 @@ fun Workspace.AppActions() {
         return
     }
     key(request) {
-        DarkDialog("权限清单 · ${app.packageName}", 710, 535, { appRequest = null }) {
+        DarkDialog("Permissions · ${app.packageName}", 710, 535, { appRequest = null }) {
             Bar(44) {
                 KindIcon(app.kind)
                 Label(app.label.ifBlank { app.packageName }, accent, bold = true)
                 Label(app.packageName, muted, mod = Modifier.weight(1f))
             }
-            if (client == null) Label("未找到 ADB") else Permissions(request, client)
+            if (client == null) Label("ADB not found") else Permissions(request, client)
         }
     }
 }
@@ -79,32 +79,32 @@ private fun Permissions(request: AppRequest, client: AdbClient) {
     val all = items
     if (all.isNullOrEmpty()) {
         Label(when {
-            error -> "设备未返回权限清单"
-            all == null -> "读取中…"
-            else -> "应用未声明权限"
+            error -> "The device did not return a permission list"
+            all == null -> "Loading…"
+            else -> "This app declares no permissions"
         }, muted, mod = Modifier.padding(16.dp))
         return
     }
     val matches = all.filter { it.name.contains(query.trim(), true) }
     Bar(45) {
-        Icon(Icons.Outlined.Search, "搜索权限", Modifier.size(18.dp), muted)
+        Icon(Icons.Outlined.Search, "Search permissions", Modifier.size(18.dp), muted)
         Box(Modifier.weight(1f)) {
-            if (query.isEmpty()) Label("搜索权限", muted)
+            if (query.isEmpty()) Label("Search permissions", muted)
             BasicTextField(query, { query = it }, Modifier.fillMaxWidth(), singleLine = true,
                 textStyle = TextStyle(color = fg, fontSize = 13.sp), cursorBrush = SolidColor(accent))
         }
         Label("${matches.size} / ${all.size}", muted)
     }
-    if (matches.isEmpty()) Label("没有匹配的权限", muted, mod = Modifier.padding(14.dp))
+    if (matches.isEmpty()) Label("No matching permissions", muted, mod = Modifier.padding(14.dp))
     key(query) {
         ScrollList(matches) { permission ->
             Row(Modifier.fillMaxWidth().padding(14.dp, 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 val (label, color) = when (permission.granted) {
-                    true -> "已授予" to green
-                    false -> "未授予" to amber
-                    null -> "未知" to muted
+                    true -> "Granted" to green
+                    false -> "Denied" to amber
+                    null -> "Unknown" to muted
                 }
                 Dot(color)
                 Box(Modifier.weight(1f)) {

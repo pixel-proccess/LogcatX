@@ -77,7 +77,7 @@ internal suspend fun AdbClient.shellFile(
         if (output != null) output.outputStream().use { dest ->
             java.util.Base64.getMimeDecoder().wrap(process.inputStream).use { it.copyTo(dest) }
         }
-        if (process.waitFor() != 0) throw IOException(errors.await().trim().take(240).ifBlank { "设备拒绝传输" })
+        if (process.waitFor() != 0) throw IOException(errors.await().trim().take(240).ifBlank { "Device rejected the transfer" })
     }
 }
 
@@ -96,7 +96,7 @@ suspend fun AdbClient.downloadFile(
             output("-s",serial,"shell","-T",dir.command(check))
             output("-s",serial,"pull",dir.file(entry.name),temp.toString(),timeout = 1800000)
         }
-        if (Files.size(temp) != entry.size) throw IOException("文件大小发生变化，请刷新后重试")
+        if (Files.size(temp) != entry.size) throw IOException("File size changed. Refresh and try again.")
         ensureActive()
         if (replace) Files.move(temp,destination.toPath(),StandardCopyOption.REPLACE_EXISTING)
         else Files.move(temp,destination.toPath())
@@ -123,7 +123,7 @@ suspend fun AdbClient.uploadFile(
         ensureActive()
         val flag = if (replace) "-fT" else "-nT"
         val verify = "test \$(stat -c %s $temp) = '$bytes' && test ! -L $name && test ! -d $name"
-        run("$verify && mv $flag $temp $name && test ! -e $temp || { echo '上传失败，请检查重名、权限或空间' >&2; exit 1; }")
+        run("$verify && mv $flag $temp $name && test ! -e $temp || { echo 'Upload failed. Check the file name, permissions and free space.' >&2; exit 1; }")
         Unit
     } finally {
         withContext(NonCancellable) {

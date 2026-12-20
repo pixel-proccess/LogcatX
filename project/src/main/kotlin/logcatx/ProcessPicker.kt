@@ -28,17 +28,17 @@ fun Workspace.ProcessPicker() {
         ) {
             groups.filter { it in processKinds }.forEach { KindIcon(it) }
             val summary = when {
-                selectedProcesses.size > 1 -> "已选 ${selectedProcesses.size} 个进程"
+                selectedProcesses.size > 1 -> "${selectedProcesses.size} selected"
                 processFilter != null -> processFilter.orEmpty()
-                processKinds.isEmpty() -> "全部进程"
+                processKinds.isEmpty() -> "All processes"
                 processKinds.size == 1 -> processKinds.first().label
-                else -> "${processKinds.size} 类"
+                else -> "${processKinds.size} categories"
             }
             Label(summary, mod = Modifier.weight(1f))
             if (processKinds.isNotEmpty() || selectedProcesses.isNotEmpty()) {
-                Tool(Icons.Outlined.Close, "清除进程筛选") { chooseProcess() }
+                Tool(Icons.Outlined.Close, "Clear process filter") { chooseProcess() }
             }
-            Icon(Icons.Outlined.KeyboardArrowDown, "选择进程", Modifier.size(16.dp))
+            Icon(Icons.Outlined.KeyboardArrowDown, "Select processes", Modifier.size(16.dp))
         }
         DropdownMenu(open, { open = false }, Modifier.width(352.dp)) {
             ProcessOptions { open = false }
@@ -50,7 +50,7 @@ fun Workspace.ProcessPicker() {
 internal fun Workspace.ProcessOptions(dismiss: () -> Unit) {
     val selected = selectedProcesses
     val all = selected.isEmpty() && processKinds.isEmpty()
-    val rows = current.frozen ?: source
+    val rows = current.frozen ?: logs
     val latest = remember(rows) { rows.associateBy { it.app } }
     val byKind = processes.associateWith { kindOf(latest.getValue(it)) }
     val remaining = processes.filter { it !in selected && (processKinds.isEmpty() || byKind[it] in processKinds) }
@@ -63,7 +63,7 @@ internal fun Workspace.ProcessOptions(dismiss: () -> Unit) {
                     .padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Icon(Icons.Outlined.Apps, null, Modifier.size(18.dp), accent)
-                    Label("全部进程", if (all) accent else fg, mod = Modifier.weight(1f))
+                    Label("All processes", if (all) accent else fg, mod = Modifier.weight(1f))
                     if (all) Icon(Icons.Outlined.Check, null, Modifier.size(18.dp), accent)
                 }
                 Divider(color = line)
@@ -81,7 +81,7 @@ internal fun Workspace.ProcessOptions(dismiss: () -> Unit) {
             items(remaining, key = { "available:$it" }) { name ->
                 ProcessCheck(byKind[name], name, false) { toggleProcess(name) }
             }
-            if (count == 0) item { Label("暂无匹配进程", muted, mod = Modifier.padding(10.dp)) }
+            if (count == 0) item { Label("No matching processes", muted, mod = Modifier.padding(10.dp)) }
         }
         VerticalScrollbar(rememberScrollbarAdapter(list), Modifier.align(Alignment.CenterEnd).fillMaxHeight())
     }

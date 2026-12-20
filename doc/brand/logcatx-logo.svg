@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="558" height="184" viewBox="0 0 558 184">
+  <title>Logcat X</title>
+  <rect width="558" height="184" rx="32" fill="#14192F"/>
+  <g transform="translate(30 28)">
+  <g fill="none" stroke-linecap="round">
+    <path d="M25 28 C58 28 63 85 103 85" stroke="#B9BFFF" stroke-width="8"/>
+    <path d="M25 44 C62 44 66 101 103 101" stroke="#7685FF" stroke-width="8"/>
+    <path d="M25 95 C59 95 65 34 99 34" stroke="#14192F" stroke-width="23"/>
+    <path d="M25 95 C59 95 65 34 99 34" stroke="#54EBD0" stroke-width="11"/>
+  </g>
+  <circle cx="99" cy="34" r="16" fill="#14192F"/>
+  <circle cx="99" cy="34" r="11" fill="#FFCC68"/>
+  <g transform="translate(156 0)" fill="none" stroke="#F0F3FF" stroke-width="9" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M0 34 V87 H28"/>
+    <circle cx="57" cy="69" r="18"/>
+    <circle cx="107" cy="69" r="18"/>
+    <path d="M125 52 V89 C125 108 105 114 92 103"/>
+    <path d="M170 56 A18 18 0 1 0 170 82"/>
+    <circle cx="201" cy="69" r="18"/>
+    <path d="M219 52 V87 M240 39 V75 Q240 89 254 87 M232 52 H253"/>
+    <path d="M286 35 L325 87" stroke="#98A4FF"/>
+    <path d="M286 87 L325 35" stroke="#54EBD0"/>
+    <circle cx="325" cy="35" r="7" stroke="#14192F" stroke-width="4" fill="#FFCC68"/>
+  </g>
+  </g>
+</svg>

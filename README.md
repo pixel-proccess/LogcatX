@@ -1,89 +1,107 @@
-# Logcat X
+**English** · [Simplified Chinese](README.zh-CN.md) · [Releases](https://github.com/pixel-proccess/LogcatX/releases) · [Issues](https://github.com/pixel-proccess/LogcatX/issues)
 
-Logcat X is a standalone Android debugging tool built with Kotlin and Compose Desktop. Stream and filter live Logcat output across multiple processes, inspect installed apps and their permissions, and transfer files over ADB without opening Android Studio.
+# ![Logcat X](doc/brand/logcatx-logo.svg)
 
-Logcat X 是一款开发中的桌面日志与设备调试工具。首版面向 Android，后续计划支持 Linux 和嵌入式设备。
+**Find the thread that matters.**
 
-设计上，各类设备共用日志视图、搜索、标记和导出功能。设备操作按实际能力显示，例如连接无屏开发板时，界面可将投屏区域留给日志。
+![A mill worker picks a single turquoise thread out of a tangle. It becomes a line of logs.](doc/brand/mill.png)
 
-**当前版本支持通过 ADB 自动识别和切换设备、查看已安装应用、浏览和传输文件、实时查看 Logcat。** 使用 Kotlin/JVM 和 Compose Desktop，已在 Windows 上进行真机验证。投屏、截图和设备按键仍为演示功能。开源许可证待定。
+## Why I built Logcat X
 
-![Logcat X 在 Windows 上的演示模式](doc/ui/compose-windows.png)
+I sometimes wonder who will close the last IDE. I suspect that day is closer than we think.
 
-## 运行桌面程序
+AI is already taking over work that programmers used to do. I wonder whether it will eventually replace most of us. When I think about what might survive that change, I picture a textile worker in a mill.
 
-建议使用 JDK 21，设置好 `JAVA_HOME`。用 IntelliJ IDEA 打开 `project/`，或在该目录下运行仓库自带的 Gradle Wrapper。首次构建需要联网下载 Gradle 和依赖。
+The hand-cranked spinning jenny gave way to machines driven by steam. Jobs disappeared. The jenny became a piece of history, and so did the steam engines that once seemed so modern. I believe the AI we use today will have its turn in a museum, too.
 
-| 操作 | Windows PowerShell | macOS / Linux |
-| --- | --- | --- |
-| 启动 | `.\gradlew.bat run` | `sh gradlew run` |
-| 构建并测试 | `.\gradlew.bat clean build` | `sh gradlew clean build` |
+But picture a single strand going slack among a thousand moving threads. Someone has to notice which one, reach in, and follow it back to where it broke.
 
-## 连接 Android 设备
+I know that feeling. An app freezes. Thousands of lines fly past. The error in red tells me the upload failed. A quiet line a few seconds earlier tells me why.
 
-1. 安装 [Android SDK Platform Tools](https://developer.android.com/tools/releases/platform-tools)。可将 `adb` 所在目录加入 PATH，或设置 `ADB_PATH` 指向可执行文件。也可以在 `project/local.properties` 写入本机绝对路径，例如 `adb.path=C:/Android/platform-tools/adb.exe`。程序还会检查 Android SDK 环境变量和常见安装目录。
-2. 在手机上开启 USB 调试，连接电脑并确认授权。程序约每两秒检查一次设备列表，首次优先选择在线设备。使用顶部下拉框按型号和序列号切换。断线后保留当前日志，等待原设备重连。
-3. 首次读取最近约 300 条记录，然后持续采集。所有标签共享当前设备的采集流，最多缓存 5000 条。切换到另一台设备会清空旧设备的本地缓存和标记，重要记录请先导出。
-4. 在设置中选择「跟随最新」或「停在当前位置」，也可以使用工具栏的向下箭头切换。选择会跨重启保存。固定位置时继续接收新日志，超出 5000 条缓存的旧行会被淘汰。需要保留当前显示内容时，可单独暂停该标签。
-5. 拖动右侧竖线调整设备面板宽度，选中日志后拖动详情上方的横线调整高度。
+![At dawn, a developer follows the same thread to a single log entry.](doc/brand/debugger.png)
 
-进程下拉框整体滚动。可复选用户安装、系统应用、系统服务和其他进程，筛选日志和候选项。勾选具体进程后，只显示这些进程的日志，已选项按勾选顺序集中在分类下方。取消最后一个进程后恢复分类筛选，点击「全部进程」清空两种选择。进程分类优先通过包名识别应用，无法匹配时参考 UID，系统服务分类为估算。归属不明的日志保留在「其他进程」中。
+I no longer use Android Studio to write code, but I kept opening it for one thing I loved about it, **Logcat**. I wanted to plug in a phone, reproduce a problem, and follow a clue without opening an entire project.
 
-进程名来自设备的进程表，短命进程、已退出的进程或权限受限时可能无法解析。`package:` 在真机模式下按此进程名匹配。日志只缓存在内存中，手动导出前请检查敏感内容。
+That’s why I built Logcat X. What I want to pass on is the patience to look closely and the judgment to know which thread to follow. I hope this little tool helps you find yours a little sooner.
 
-## 应用管理
+— WOIOIOW
 
-左侧四格图标打开当前 Android 用户的安装包列表。蓝色盾牌表示系统应用，绿色人形表示用户安装。分类由设备包管理器提供，无需启动应用或产生日志。顶部图标可按分类筛选，搜索框支持应用名称、包名和 UID。用户列是 Android 用户编号，UID 是该用户下的应用标识。
+## A standalone Logcat for Android
 
-点击包名、应用名称、版本、用户或 UID 表头可排序，再次点击反转方向。当前用户只有一个时，用户列下的值相同。
+Logcat X brings live logs, app information and device files into one desktop window. It connects over Android Debug Bridge (ADB) and works independently of Android Studio.
 
-| 行末图标 | 操作 |
+| What you want to do | Support in Logcat X |
 | --- | --- |
-| 终端 | 查看该包及其 `:子进程` 的日志 |
-| 下载 | 导出单个 APK，或将基础 APK 和分包打包成 ZIP，不包含应用数据 |
-| 文件夹 | 浏览内部或外部缓存目录。内部目录使用 `run-as`，通常仅调试版应用允许访问 |
-| 钥匙 | 搜索应用声明的权限，查看当前用户的授予状态。此处不修改权限，也不代表所有运行时访问策略 |
+| **Read device logs** | Switch between authorized devices, stream color-coded logs, combine filters, compare tabs, pause, flag and export entries. |
+| **Watch and control the phone** | **Planned.** Mirror the live screen beside the logs, operate the phone from your desktop and see which lines appear after each tap. |
+| **Inspect apps** | Search installed apps for the current Android user, distinguish system and user-installed apps, sort by package, name, version, user or UID, and check permissions. |
+| **Browse files** | Open accessible folders, upload or download individual files and jump directly to an app’s cache. |
+| **Keep shortcuts close** | Jump from an app to its logs, export its APKs, reopen a saved query or return to a flagged entry. |
 
-进入或刷新应用页时，程序将构建自 `project/src/device/java/AppLabels.java` 的临时 JAR 发送至设备的 `/data/local/tmp/`，通过 ADB 读取应用显示名、版本名称及权限清单。无需安装 APK。读取结束后自动清理，连接中断可能导致临时文件残留。系统不支持时仍显示包名和版本代码，权限状态可能显示为未知。其他 Android 用户或工作资料中的独立安装项不在当前清单内。
+## Get started
 
-## 文件管理
+Check [Releases](https://github.com/pixel-proccess/LogcatX/releases) for Windows builds, or [build from source](#build-from-source). The Windows x64 installer includes Java. You need ADB and a connected Android device or emulator to collect logs.
 
-从「文件」进入共享存储 `/sdcard`。点击文件夹进入子目录，或在地址栏输入绝对路径后按回车。工具栏可上传单个文件，文件行右侧可下载。遇到重名文件需要确认覆盖。切换设备会取消当前传输，断开连接可能在目标目录留下临时文件。
+1. Install [Android SDK Platform-Tools](https://developer.android.com/tools/releases/platform-tools). Add the directory containing `adb` to your `PATH`, or set `ADB_PATH` to the executable’s full path. When running from source, you can also set `adb.path=C:/Android/platform-tools/adb.exe` in `project/local.properties`.
+2. Enable USB debugging, connect the device and approve the authorization prompt. Logcat X checks for devices about every two seconds. Use the model and serial number to switch devices.
+3. The first connection loads about 300 recent entries, then streams new ones. Tabs share a 5,000-entry memory buffer. A disconnect keeps the current logs while the app waits for the same device. **Switching devices clears the previous buffer and flags.**
 
-应用列表的文件夹图标直接跳转到文件管理。内部缓存不可读时自动尝试外部缓存，可用锁和存储卡图标手动切换。可见目录和读写能力取决于设备权限，部分应用没有创建外部缓存目录。
+### Follow a failed request
 
-## 试用演示模式
+When an upload fails, try searching for `message:timeout`. Open a matching row to inspect its details. Then press **+** and filter the second tab by your HTTP client’s tag, such as `tag:OkHttp`. Compare the timestamps. Did the request leave the phone? Did a response come back?
 
-在顶部设备列表选择带「演示」的设备。选择「ADB 自动检测」可回到真实设备。
+Star a query to save it or flag an entry to find it again in **Favorites**. These shortcuts last for the current session. Export any logs you want to keep and check for sensitive data before sharing.
 
-1. 在过滤栏输入 `tag:SyncWorker -message:retry`，查看上传超时的错误。点击日志行展开或复制堆栈。
-2. 点击星标收藏查询，或在详情栏点击旗帜标记日志。左侧「收藏」可重新打开它们，关闭程序后重置。
-3. 点击加号新建标签，输入 `tag:OkHttp`，再切回第一个标签对照查看。点击「导出」可将当前筛选结果写入本地文件。
+### Narrow down a log stream
 
-支持关键词、`tag:`、`package:`、`message:`、`level:` 和 `-` 排除。空格表示同时满足。括号、正则和逻辑运算符尚未实现。以下流程和路线描述后续目标。
+| Filter | Example |
+| --- | --- |
+| Tag and minimum severity | `tag:SyncWorker level:WARN` |
+| Process and message | `package:com.example.app message:timeout` |
+| Exclude a tag | `level:ERROR -tag:Network` |
 
-## 首版 Android 使用流程（计划）
+Spaces require every term to match. Use a leading `-` to exclude a term. Plain keywords work too. Parentheses, regular expressions and OR expressions are not supported yet.
 
-1. 连接手机或模拟器，选择设备和目标应用。
-2. 输入 `package:com.example.shop (tag:Cart | tag:Checkout) level:WARN`，只看购物车和结算相关的警告及以上日志。
-3. 复现问题，一键截图。日志中留下时间标记，便于回看截图前后的事件。
-4. 导出选中的日志，按需从同一台设备下载相关文件。
+- **Processes.** Select multiple categories or individual processes. Selected processes appear under the categories and take precedence. Clear the last one to resume category filtering, or choose **All processes** to reset both. Classification uses package names and UIDs where available. Service classification is approximate. On a real device, `package:` matches the resolved process name, which may be unavailable for short-lived or restricted processes.
+- **Scrolling.** Under **Settings → Auto-scroll**, choose **Follow latest** or **Keep position**. The setting persists across restarts. Older entries still expire as the buffer fills. Pause a tab to freeze its current view.
+- **Layout.** Drag the vertical divider to resize the device panel or the horizontal divider above the details to adjust the stack trace area.
 
-## 开发路线
+### Inspect apps and files
 
-| 阶段 | 目标 | 验收场景 |
+Open **Apps** to search by name, package or UID. The blue shield marks system apps and the green person marks user-installed apps. Click a column heading twice to reverse the sort order. **User** is the Android user number. **UID** identifies the app under that user.
+
+| Row shortcut | Action |
+| --- | --- |
+| Terminal | Show logs for the package and its `:child` processes. |
+| Download | Export a single APK or a ZIP containing the base and split APKs. App data is excluded. |
+| Folder | Open the app’s cache in **Files**. If the internal cache is inaccessible, Logcat X tries the external cache. |
+| Key | Search declared permissions and see the reported grant state without changing it. |
+
+**Files** starts at `/sdcard`. Click a folder or enter an absolute path. Upload from the toolbar or download from a file row. Replacing a file requires confirmation. Switching devices cancels a transfer. A disconnect may leave a temporary file behind.
+
+<details>
+<summary>Device permissions and the app metadata helper</summary>
+
+Access depends on Android permissions. Internal cache access uses `run-as` and generally requires a debuggable app. Some apps never create an external cache. Other users and work profiles are outside the current app list.
+
+Opening or refreshing **Apps** sends a temporary JAR built from [AppLabels.java](project/src/device/java/AppLabels.java) to `/data/local/tmp/`. It reads labels, versions and permissions without installing an APK. Logcat X removes the helper afterward, although a disconnect may interrupt cleanup. If the helper cannot run, package names and version codes remain available and some permission states may be unknown.
+
+</details>
+
+## Build from source
+
+Logcat X uses Kotlin/JVM and Compose Desktop. Set `JAVA_HOME` to a JDK 21 installation, then run the Gradle wrapper from `project/`. The first build downloads dependencies. Windows has been tested with a physical Android device.
+
+| Task | Windows PowerShell | macOS / Linux |
 | --- | --- | --- |
-| 1 · 实时日志 | 设备选择、过滤、着色、跟随滚动、截图、导出 | 两台设备同时连接，截图和日志始终来自选中的设备 |
-| 2 · 文件与操作 | 文件浏览和传输、返回键、主页键、常用过滤收藏 | 复现问题后，无需切换工具即可下载文件 |
-| 3 · 联动调试 | 评估投屏控制、分屏对比、离线日志回放 | 操作设备的同时，对照查看两组日志 |
-| 后续 · 多类设备 | 评估通过 SSH 读取 Linux 日志、通过串口接收开发板输出 | 在同一日志界面切换不同来源，保留原始文本并支持搜索和导出 |
+| Run | `.\gradlew.bat run` | `sh gradlew run` |
+| Build and test | `.\gradlew.bat clean build` | `sh gradlew clean build` |
+| Stage a Windows x64 installer and checksum | `.\gradlew.bat windowsRelease` | Windows only |
 
-## 仓库导航
+## Where next?
 
-- [桌面交互原型](doc/ui/index.html)（下载后用浏览器打开） · [主界面预览](doc/ui/main.png) · [小屏布局](doc/ui/compact.png) · [过滤视图](doc/ui/focus.png)
-- [Android Studio 调研与 Logcat X 设计建议](doc/logcat-research.md)
-- [参与贡献](CONTRIBUTING.md) · [项目规则](AGENTS.md)
-- [首次公开前检查](doc/open-source-checklist.md)
-- `doc/` 存放文档，`project/` 存放工程，`tmp/` 存放本地临时文件。
+Live screen mirroring and controls are the next step. Longer term, I’d like to bring the same log view to Linux over SSH and to embedded boards over serial connections.
 
-Logcat X 是独立项目，与 Google 和 Android Studio 团队无隶属关系。
+[Share a debugging story or report a bug](https://github.com/pixel-proccess/LogcatX/issues) · [Contributing](CONTRIBUTING.md) · [Windows packaging](doc/windows-release.md) · [Design research](doc/logcat-research.md)
+
+Source lives in `project/`, documentation in `doc/`, and local build artifacts in `tmp/`. The project license is still to be decided. Logcat X is independent of Google and the Android Studio team.

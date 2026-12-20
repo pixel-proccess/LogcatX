@@ -11,7 +11,10 @@ import kotlinx.coroutines.runBlocking
 
 class InteractionTest {
     @Test fun openProcessDropdown() = SwingUtilities.invokeAndWait {
-        val w = Workspace().apply { select(null, 0) }
+        val w = Workspace().apply {
+            select(AdbDevice("test", "Android", "device", "1"))
+            append(generation, listOf(testLog))
+        }
         val scene = ImageComposeScene(width=700, height=570) {
             androidx.compose.foundation.layout.Column { w.ProcessPicker() }
         }
@@ -36,7 +39,7 @@ class InteractionTest {
     @Test fun followAndHoldViewport() = SwingUtilities.invokeAndWait {
         val w = Workspace()
         w.select(AdbDevice("test", "test", "device", "1"))
-        w.append(w.generation, List(100) { demoLogs.first() })
+        w.append(w.generation, List(100) { testLog })
         val scene = ImageComposeScene(width=1120, height=540) { w.Logs {} }
         try {
             fun draw() = repeat(4) { scene.render(System.nanoTime()).close() }
@@ -46,7 +49,7 @@ class InteractionTest {
             w.setScrollMode(false)
             draw()
             val anchor = w.current.scroll.firstVisibleItemIndex
-            w.append(w.generation, List(40) { demoLogs.first() })
+            w.append(w.generation, List(40) { testLog })
             draw()
             assertEquals(anchor, w.current.scroll.firstVisibleItemIndex)
             assertEquals(140,w.visible.size)
@@ -60,7 +63,7 @@ class InteractionTest {
 
     @Test fun permissionsAndCachePaths() {
         val index = PackageIndex(emptyList(), listOf("package:org.example"), 10,
-            listOf("LX\torg.example\t1\tDemo\tP\t+camera\t-location\t?other"))
+            listOf("LX\torg.example\t1\tTest\tP\t+camera\t-location\t?other"))
         val entry = index.apps.single()
         assertEquals(listOf(true,false,null), entry.permissions!!.map { it.granted })
         assertEquals("/data/user/10/org.example/cache",CacheLocation(entry).path)

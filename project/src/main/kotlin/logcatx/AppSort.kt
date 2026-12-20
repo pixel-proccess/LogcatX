@@ -4,7 +4,7 @@ import java.text.Collator
 import java.util.Locale
 
 enum class AppColumn(val title: String) {
-    PACKAGE("包名"), NAME("应用名称"), VERSION("版本"), USER("用户"), UID("UID"),
+    PACKAGE("Package"), NAME("App name"), VERSION("Version"), USER("User"), UID("UID"),
 }
 
 val InstalledApp.displayVersion get() = version.ifBlank { versionCode }
@@ -13,7 +13,7 @@ data class AppOrder(val column: AppColumn = AppColumn.PACKAGE, val ascending: Bo
     fun click(next: AppColumn) = AppOrder(next, next != column || !ascending)
 
     fun sorted(rows: List<InstalledApp>): List<InstalledApp> {
-        val names = Collator.getInstance(Locale.SIMPLIFIED_CHINESE).apply { strength = Collator.SECONDARY }
+        val names = Collator.getInstance(Locale.ENGLISH).apply { strength = Collator.SECONDARY }
         val comparator = Comparator<InstalledApp> { a, b ->
             when (column) {
                 AppColumn.PACKAGE -> a.packageName.compareTo(b.packageName, ignoreCase = true)

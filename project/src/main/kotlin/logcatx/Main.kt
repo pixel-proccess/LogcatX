@@ -12,11 +12,10 @@ import androidx.compose.material.icons.outlined.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.res.loadSvgPainter
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
@@ -43,9 +42,7 @@ val red = Color(0xffff858e)
 val amber = Color(0xfff7be67)
 val blue = Color(0xff80b5ff)
 val round = RoundedCornerShape(5.dp)
-val devices = listOf("Pixel 8 Pro   ·   API 35", "Pixel 7   ·   API 34")
-val apps = listOf("com.stride.run", "所有应用", "com.android.systemui")
-val pages = listOf("日志", "文件", "应用", "设备", "收藏", "设置")
+val pages = listOf("Logs", "Files", "Apps", "Device", "Favorites", "Settings")
 
 class LogTab(val number: Int, followLatest: Boolean = true) {
     var query by mutableStateOf("")
@@ -83,21 +80,19 @@ class Workspace(initialFollow: Boolean = true) {
             return
         }
         if (appRequest != null) {
-            notice = "请等待当前操作完成"
+            notice = "Wait for the current operation to finish"
             return
         }
         appRequest = AppRequest(app, action, target.serial)
     }
 
     var page by mutableStateOf(0)
-    var device by mutableStateOf(0)
     var mirror by mutableStateOf(true)
     var paneWidth by mutableStateOf(320.dp)
     var detailHeight by mutableStateOf(132.dp)
-    var demoMode by mutableStateOf(false)
     var discovered by mutableStateOf<List<AdbDevice>>(emptyList())
     var active by mutableStateOf<AdbDevice?>(null)
-    var scanMessage by mutableStateOf("正在检测 ADB…")
+    var scanMessage by mutableStateOf("Looking for ADB…")
     var streamMessage by mutableStateOf("")
     var generation by mutableIntStateOf(0)
     var selectedProcesses by mutableStateOf<Set<String>>(emptySet())
@@ -124,11 +119,7 @@ class Workspace(initialFollow: Boolean = true) {
     }
 
     fun kindOf(entry: LogEntry): AppKind =
-        if (demoMode) when (entry.app) {
-            apps[0] -> AppKind.USER
-            apps[2] -> AppKind.SYSTEM
-            else -> AppKind.OTHER
-        } else packages?.classify(entry.app, entry.uid) ?: AppKind.OTHER
+        packages?.classify(entry.app, entry.uid) ?: AppKind.OTHER
 
     var loadingApps by mutableStateOf(false)
     var packages by mutableStateOf<PackageIndex?>(null)
@@ -137,21 +128,17 @@ class Workspace(initialFollow: Boolean = true) {
     var logs by mutableStateOf<List<LogEntry>>(emptyList())
     var lastId by mutableIntStateOf(0)
     val connection
-        get() = if (demoMode) "模拟连接" else active?.status ?: scanMessage
+        get() = active?.status ?: scanMessage
 
     val title
-        get() = if (demoMode) devices[device] else active?.model ?: "未选择设备"
-
-    val source
-        get() = if (demoMode) demoLogs else logs
+        get() = active?.model ?: "No device selected"
 
     val processes by derivedStateOf {
-        (current.frozen ?: source).mapNotNull { it.app.ifEmpty { null } }.distinct().sorted()
+        (current.frozen ?: logs).mapNotNull { it.app.ifEmpty { null } }.distinct().sorted()
     }
 
     fun updateDevices(found: List<AdbDevice>) {
         discovered = found
-        if (demoMode) return
         val old = active
         val next =
             if (old == null) found.firstOrNull { it.online } ?: found.firstOrNull()
@@ -159,8 +146,8 @@ class Workspace(initialFollow: Boolean = true) {
         if (old != next) select(next)
     }
 
-    fun select(target: AdbDevice?, demoIndex: Int? = null) {
-        val reset = active?.serial != target?.serial || demoMode != (demoIndex != null)
+    fun select(target: AdbDevice?) {
+        val reset = active?.serial != target?.serial
         generation++
         transfer = null
         fileBrowser = FileBrowserState()
@@ -170,17 +157,14 @@ class Workspace(initialFollow: Boolean = true) {
         loadingApps = false
         packageError = false
         active = target
-        demoMode = demoIndex != null
-        if (demoIndex != null) device = demoIndex
         streamMessage = ""
         if (!reset) return
         logs = emptyList()
         lastId = 0
         chooseProcess()
         marks.clear()
-        preview = false
         tabs.forEach {
-            it.selected = if (demoMode) 15 else null
+            it.selected = null
             it.frozen = null
             it.after = -1
             it.follow = followDefault
@@ -189,27 +173,25 @@ class Workspace(initialFollow: Boolean = true) {
     }
 
     fun append(epoch: Int, batch: List<LogEntry>) {
-        if (epoch != generation || demoMode || active?.online != true) return
+        if (epoch != generation || active?.online != true) return
         var id = lastId
         val incoming = batch.map { it.copy(id = ++id) }
         lastId = id
         logs = (logs + incoming).takeLast(5000)
-        streamMessage = "实时采集"
+        streamMessage = "Streaming"
     }
 
     var wrap by mutableStateOf(false)
-    var preview by mutableStateOf(false)
-    var running by mutableStateOf(true)
     var aboutPage by mutableStateOf<AboutPage?>(null)
     var notice by mutableStateOf("")
     val tabs = mutableStateListOf(LogTab(1, initialFollow))
     var current by mutableStateOf(tabs.first())
     var nextNumber = 2
-    val favorites = mutableStateListOf("level:ERROR", "tag:OkHttp", "message:timeout")
+    val favorites = mutableStateListOf<String>()
     val history = mutableStateListOf<String>()
     val marks = mutableStateMapOf<Int, LogEntry>()
     val displayed by derivedStateOf {
-        val rows = current.frozen ?: source
+        val rows = current.frozen ?: logs
         if (current.after < 0) rows else rows.dropWhile { it.id <= current.after }
     }
     val visible by derivedStateOf {
@@ -222,7 +204,7 @@ class Workspace(initialFollow: Boolean = true) {
             processFilter,
             current.minimum,
             current.query,
-            includeChildren = packageScope && !demoMode,
+            includeChildren = packageScope,
         )
     }
 
@@ -241,10 +223,6 @@ class Workspace(initialFollow: Boolean = true) {
         history.remove(q)
         history.add(0, q)
         if (history.size > 20) history.removeLast()
-    }
-
-    fun demo() {
-        notice = "演示模式 · 未连接真实设备"
     }
 }
 
@@ -352,32 +330,14 @@ fun Picker(items: List<String>, index: Int, connected: Boolean = false, choose: 
         ) {
             if (connected) Dot()
             Label(items[index])
-            Icon(Icons.Outlined.KeyboardArrowDown, "选择", Modifier.size(16.dp))
+            Icon(Icons.Outlined.KeyboardArrowDown, "Select", Modifier.size(16.dp))
         }
     }
 }
 
-internal object LogcatIcon : Painter() {
-    override val intrinsicSize = Size(64f, 64f)
-
-    override fun DrawScope.onDraw() {
-        fun wing(x: Float, dir: Float, color: Color) {
-            val w = size.width
-            drawPath(
-                Path().apply {
-                    moveTo(x, w * .12f)
-                    lineTo(x + dir * w * .26f, w * .12f)
-                    lineTo(x + dir * w * .54f, w * .5f)
-                    lineTo(x + dir * w * .26f, w * .88f)
-                    lineTo(x, w * .88f)
-                    lineTo(x + dir * w * .28f, w * .5f)
-                    close()
-                },
-                color,
-            )
-        }
-        wing(0f, 1f, accent)
-        wing(size.width, -1f, Color(0xff798afa))
+internal val LogcatIcon: Painter by lazy {
+    checkNotNull(Workspace::class.java.getResourceAsStream("/icons/logcatx.svg")).use {
+        loadSvgPainter(it, Density(1f))
     }
 }
 
@@ -432,23 +392,13 @@ private fun Workspace.Header(
     Bar(47) {
         Image(LogcatIcon, "Logcat X", Modifier.size(29.dp))
         Label("Logcat", size = 18, bold = true)
-        Label("X", accent, 18, true)
+        Label("X", Color(0xff54ebd0), 18, true)
         Spacer(Modifier.width(12.dp))
-        Menu(listOf("设备文件", "导出日志"), { if (it == 0) page = 1 else export() }) {
-            Tool(null, "文件", action = it)
+        Menu(listOf("Device files", "Export logs"), { if (it == 0) page = 1 else export() }) {
+            Tool(null, "File", action = it)
         }
-        Menu(listOf("切换设备面板", "自动换行"), { if (it == 0) mirror = !mirror else wrap = !wrap }) {
-            Tool(null, "视图", action = it)
-        }
-        Menu(
-            listOf("模拟截图", "设置"),
-            {
-                if (it == 0) {
-                    if (demoMode) preview = true else notice = "截图仅限演示模式"
-                } else page = 5
-            },
-        ) {
-            Tool(null, "工具", action = it)
+        Menu(listOf("Toggle device panel", "Wrap lines"), { if (it == 0) mirror = !mirror else wrap = !wrap }) {
+            Tool(null, "View", action = it)
         }
         AboutMenu { aboutPage = it }
         with(windowScope) {
@@ -456,7 +406,7 @@ private fun Workspace.Header(
                 detectTapGestures(onDoubleTap = { toggleMaximize() })
             }
             val caption: @Composable () -> Unit = {
-                Label(if (demoMode) "演示模式 · 模拟数据" else "ADB · Android", muted, 12)
+                Label("ADB · Android", muted, 12)
             }
             if (sizing.maximized) {
                 Box(area, contentAlignment = Alignment.CenterEnd) { caption() }
@@ -467,33 +417,24 @@ private fun Workspace.Header(
             }
         }
         Rule()
-        Tool(Icons.Outlined.Tune, "设置") { page = 5 }
+        Tool(Icons.Outlined.Tune, "Settings") { page = 5 }
         Rule()
-        Tool(Icons.Outlined.Remove, "最小化") { sizing.state.isMinimized = true }
+        Tool(Icons.Outlined.Remove, "Minimize") { sizing.state.isMinimized = true }
         if (sizing.maximized) {
-            Tool(Icons.Outlined.FilterNone, "还原") { toggleMaximize() }
+            Tool(Icons.Outlined.FilterNone, "Restore") { toggleMaximize() }
         } else {
-            Tool(Icons.Outlined.CropSquare, "最大化") { toggleMaximize() }
+            Tool(Icons.Outlined.CropSquare, "Maximize") { toggleMaximize() }
         }
-        Tool(Icons.Outlined.Close, "关闭", action = close)
+        Tool(Icons.Outlined.Close, "Close", action = close)
     }
     Bar(51) {
         DeviceSelector()
         ProcessPicker()
-        if (demoMode) {
-            Space()
-            Tool(Icons.Outlined.PhotoCamera, "截图") { preview = true }
-        } else {
-            Rule()
-            Label(
-                if (active?.online == true) streamMessage else connection,
-                muted,
-                mod = Modifier.weight(1f),
-            )
-        }
+        Rule()
+        Label(if (active?.online == true) streamMessage else connection, muted, mod = Modifier.weight(1f))
         Tool(
             Icons.AutoMirrored.Outlined.ViewSidebar,
-            if (demoMode) "设备投屏" else "设备面板",
+            "Device panel",
             on = mirror,
         ) {
             mirror = !mirror
@@ -533,34 +474,39 @@ private fun Workspace.Navigation() {
 @Composable
 private fun Workspace.Status() {
     Bar(28) {
-        Dot(if (demoMode || active?.online == true) green else amber)
+        Dot(if (active?.online == true) green else amber)
         Label(title, muted, 12, mod = Modifier.widthIn(max = 205.dp))
         Rule()
         if (page == 0) {
             Label(
-                "${if(current.paused) "已暂停" else if (demoMode) "示例日志" else "日志"}    ${visible.size} / ${displayed.size} 条",
+                "${if(current.paused) "Paused" else "Logs"}    ${visible.size} / ${displayed.size}",
                 muted,
                 12,
             )
             Rule()
             Dot(red)
-            Label("${visible.count { it.level>=Level.ERROR }} 错误", fg, 12)
+            Label("Errors: ${visible.count { it.level>=Level.ERROR }}", fg, 12)
             Dot(amber)
-            Label("${visible.count { it.level==Level.WARN }} 警告", fg, 12)
+            Label("Warnings: ${visible.count { it.level==Level.WARN }}", fg, 12)
         }
         Space()
         transfer?.let { task ->
-            Label(if (task.entry == null) "正在上传…" else "正在下载…", accent, 12)
-            Tool(Icons.Outlined.Cancel, "取消传输") { transfer = null }
+            Label(if (task.entry == null) "Uploading…" else "Downloading…", accent, 12)
+            Tool(Icons.Outlined.Cancel, "Cancel transfer") { transfer = null }
         }
-        if (exporting) Label("正在导出 APK…", accent, 12)
-        Label(if (current.follow) "跟随最新" else "停在当前位置", muted, 12)
+        if (exporting) Label("Exporting APK…", accent, 12)
+        Label(if (current.follow) "Follow latest" else "Keep position", muted, 12)
         Rule()
         Label("UTF-8", muted, 12)
     }
 }
 
-fun main() = application {
+fun main() {
+    java.util.Locale.setDefault(java.util.Locale.ENGLISH)
+    launchDesktop()
+}
+
+private fun launchDesktop() = application {
     val state = rememberWindowState(width = 1500.dp, height = 940.dp)
     val sizing = remember(state) { WindowSizing(state) }
     Window(
@@ -594,9 +540,9 @@ fun main() = application {
         }
         val export: () -> Unit = {
             val snapshot = w.visible
-            val name = if (w.demoMode) "LogcatX-demo.log" else "LogcatX.log"
+            val name = "LogcatX.log"
             scope.launch {
-                val target = w.chooseLocal("导出日志", name) ?: return@launch
+                val target = w.chooseLocal("Export logs", name) ?: return@launch
                 w.notice =
                         runCatching {
                                 withContext(Dispatchers.IO) {
@@ -607,9 +553,9 @@ fun main() = application {
                                         }
                                     )
                                 }
-                                "已导出 ${snapshot.size} 条日志"
+                                "Log entries exported: ${snapshot.size}"
                             }
-                            .getOrElse { "导出失败：${it.message}" }
+                            .getOrElse { "Export failed: ${it.message}" }
             }
         }
         MaterialTheme(
@@ -640,15 +586,6 @@ fun main() = application {
                     AppActions()
                     FileTransfers()
                     LocalPicker()
-                    if (preview)
-                        DarkDialog("截图预览 · 模拟", 360, 680, { preview = false }) {
-                            Box(
-                                Modifier.fillMaxSize().background(bg).padding(16.dp),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Phone()
-                            }
-                        }
                     aboutPage?.let { section ->
                         DarkDialog(section.title, 528, 410, { aboutPage = null }) {
                             AboutContent(section)

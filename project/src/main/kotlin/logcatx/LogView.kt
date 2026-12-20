@@ -48,7 +48,7 @@ fun Workspace.Logs(export: () -> Unit) {
                                     current = tab
                                 }
                                 if (tabs.size > 1)
-                                    Tool(Icons.Outlined.Close, "关闭标签") {
+                                    Tool(Icons.Outlined.Close, "Close tab") {
                                         tabs.remove(tab)
                                         if (current == tab) current = tabs.last()
                                     }
@@ -60,14 +60,14 @@ fun Workspace.Logs(export: () -> Unit) {
                             )
                         }
                     }
-                    Tool(Icons.Outlined.Add, "新建标签") {
+                    Tool(Icons.Outlined.Add, "New tab") {
                         current = LogTab(nextNumber++, followDefault)
                         tabs.add(current)
                     }
                 }
-                Tool(Icons.Outlined.FileDownload, "导出", action = export)
+                Tool(Icons.Outlined.FileDownload, "Export", action = export)
             }
-            key(current, active?.serial, demoMode) {
+            key(current, active?.serial) {
                 Filters(current)
                 val rows = visible
                 val selected = current.selected?.let { id -> rows.find { it.id == id } }
@@ -102,16 +102,15 @@ fun Workspace.Logs(export: () -> Unit) {
                                 ) {
                                     Label(
                                         when {
-                                            displayed.isNotEmpty() -> "没有匹配的日志"
-                                            current.paused -> "已暂停"
-                                            demoMode -> "已清空视图"
-                                            active?.online == true -> "等待新日志…"
+                                            displayed.isNotEmpty() -> "No matching logs"
+                                            current.paused -> "Paused"
+                                            active?.online == true -> "Waiting for new logs…"
                                             else -> connection
                                         },
                                         muted,
                                     )
                                     if (displayed.isNotEmpty() || current.after >= 0)
-                                        Tool(Icons.Outlined.Refresh, "重置视图", true) {
+                                        Tool(Icons.Outlined.Refresh, "Reset view", true) {
                                             chooseProcess()
                                             current.frozen = null
                                             search("")
@@ -139,14 +138,14 @@ private fun Workspace.Filters(tab: LogTab) {
     Bar(54) {
         Tool(
             if (tab.paused) Icons.Outlined.PlayArrow else Icons.Outlined.Pause,
-            if (tab.paused) "继续" else "暂停",
+            if (tab.paused) "Resume" else "Pause",
             on = tab.paused,
         ) {
-            tab.frozen = if (tab.paused) null else source
-            notice = if (tab.paused) "已暂停显示" else "已恢复显示"
+            tab.frozen = if (tab.paused) null else logs
+            notice = if (tab.paused) "Display paused" else "Display resumed"
         }
-        Tool(Icons.Outlined.DeleteOutline, "清空视图") {
-            tab.after = source.lastOrNull()?.id ?: -1
+        Tool(Icons.Outlined.DeleteOutline, "Clear view") {
+            tab.after = logs.lastOrNull()?.id ?: -1
             tab.selected = null
         }
         Row(
@@ -157,11 +156,13 @@ private fun Workspace.Filters(tab: LogTab) {
                 .padding(start = 9.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(Icons.Outlined.Search, "搜索", Modifier.size(17.dp), muted)
+            Icon(Icons.Outlined.Search, "Search", Modifier.size(17.dp), muted)
             Spacer(Modifier.width(7.dp))
-            Box(Modifier.weight(1f)) {
-                if (tab.query.isEmpty())
-                    Label("过滤日志     tag:    package:    message:    level:", muted)
+            BoxWithConstraints(Modifier.weight(1f)) {
+                if (tab.query.isEmpty()) {
+                    val hint = if (maxWidth >= 360.dp) "Filter logs     tag:    package:    message:    level:" else "Filter logs"
+                    Label(hint, muted)
+                }
                 BasicTextField(
                     tab.query,
                     { tab.query = it },
@@ -183,31 +184,31 @@ private fun Workspace.Filters(tab: LogTab) {
                         ),
                 )
             }
-            Tool(Icons.Outlined.Close, "清除查询") { tab.query = "" }
+            Tool(Icons.Outlined.Close, "Clear query") { tab.query = "" }
             val recent = (history + favorites).distinct()
             Menu(
-                recent.ifEmpty { listOf("暂无历史") },
+                recent.ifEmpty { listOf("No recent searches") },
                 { recent.getOrNull(it)?.let { text -> tab.query = text } },
             ) {
-                Tool(Icons.Outlined.History, "查询历史", action = it)
+                Tool(Icons.Outlined.History, "Search history", action = it)
             }
             val q = tab.query.trim()
             Tool(
                 if (q in favorites) Icons.Outlined.Star else Icons.Outlined.StarOutline,
-                "收藏查询",
+                "Save query",
                 on = q in favorites,
             ) {
-                if (q.isBlank()) notice = "请先输入过滤条件" else if (!favorites.remove(q)) favorites.add(q)
+                if (q.isBlank()) notice = "Enter a filter first" else if (!favorites.remove(q)) favorites.add(q)
             }
         }
         Picker(
-            Level.entries.map { if (it == Level.VERBOSE) "全部级别" else it.name },
+            Level.entries.map { if (it == Level.VERBOSE) "All levels" else it.name },
             tab.minimum.ordinal,
         ) {
             tab.minimum = Level.entries[it]
         }
-        Tool(Icons.AutoMirrored.Outlined.WrapText, "自动换行", on = wrap) { wrap = !wrap }
-        Tool(Icons.Outlined.VerticalAlignBottom, "跟随最新日志", on = tab.follow) {
+        Tool(Icons.AutoMirrored.Outlined.WrapText, "Wrap lines", on = wrap) { wrap = !wrap }
+        Tool(Icons.Outlined.VerticalAlignBottom, "Follow latest logs", on = tab.follow) {
             setScrollMode(!tab.follow)
         }
     }
@@ -248,24 +249,16 @@ private fun Workspace.LogLine(row: LogEntry?, wide: Boolean, ids: Boolean) {
     ) {
         Spacer(Modifier.size(3.dp, 26.dp).background(if (selected) accent else Color.Transparent))
         Box(Modifier.width(if (ids) 28.dp else 19.dp), contentAlignment = Alignment.Center) {
-            if (row?.id in marks) Icon(Icons.Outlined.Flag, "已标记", Modifier.size(14.dp), amber)
+            if (row?.id in marks) Icon(Icons.Outlined.Flag, "Flagged", Modifier.size(14.dp), amber)
         }
-        Cell(row?.time ?: "时间", if (wide) 119 else 106)
+        Cell(row?.time ?: "Time", if (wide) 119 else 106)
         if (ids) Cell(row?.pidTid ?: "PID-TID", if (wide) 108 else 91)
-        val tagColor =
-            when (row?.tag) {
-                null -> muted
-                "SyncWorker" -> red
-                "OkHttp" -> amber
-                "RunService" -> green
-                "LocationEngine" -> blue
-                else -> tagColors[row.tag.hashCode().mod(tagColors.size)]
-            }
+        val tagColor = row?.let { tagColors[it.tag.hashCode().mod(tagColors.size)] } ?: muted
         Cell(row?.tag ?: "Tag", if (wide) 140 else 120, tagColor)
-        if (wide) Cell(row?.app ?: if (demoMode) "应用包名" else "进程名", 163)
-        if (row == null) Cell("级别", 37)
+        if (wide) Cell(row?.app ?: "Process", 163)
+        if (row == null) Cell("Level", 46)
         else {
-            Box(Modifier.width(37.dp)) {
+            Box(Modifier.width(46.dp)) {
                 Box(
                     Modifier.size(19.dp, 18.dp)
                         .background(levelColors[row.level.ordinal], RoundedCornerShape(4.dp)),
@@ -282,7 +275,7 @@ private fun Workspace.LogLine(row: LogEntry?, wide: Boolean, ids: Boolean) {
             }
         }
         Text(
-            row?.message ?: "消息",
+            row?.message ?: "Message",
             color =
                 when (row?.level) {
                     null -> muted
@@ -303,23 +296,23 @@ private fun Workspace.LogLine(row: LogEntry?, wide: Boolean, ids: Boolean) {
 private fun Workspace.Details(row: LogEntry) {
     Divider(color = line)
     Bar(39) {
-        Label("日志详情")
+        Label("Log details")
         Label("   ${row.time}   ·   ${row.tag}", muted, 12)
         Space()
-        Tool(Icons.Outlined.Flag, "标记日志", on = row.id in marks) {
+        Tool(Icons.Outlined.Flag, "Flag log entry", on = row.id in marks) {
             if (marks.remove(row.id) == null) marks[row.id] = row
         }
-        Tool(Icons.Outlined.ContentCopy, "复制详情") {
+        Tool(Icons.Outlined.ContentCopy, "Copy details") {
             notice =
                 runCatching {
                         Toolkit.getDefaultToolkit()
                             .systemClipboard
                             .setContents(StringSelection(row.detail), null)
-                        "已复制详情"
+                        "Details copied"
                     }
-                    .getOrDefault("剪贴板暂不可用")
+                    .getOrDefault("Clipboard unavailable")
         }
-        Tool(Icons.Outlined.Close, "关闭详情") { current.selected = null }
+        Tool(Icons.Outlined.Close, "Close details") { current.selected = null }
     }
     SelectionContainer {
         Column(

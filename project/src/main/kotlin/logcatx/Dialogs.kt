@@ -35,7 +35,7 @@ fun DarkDialog(title: String, width: Int, height: Int, close: () -> Unit, body: 
                             Label(title, bold = true)
                         }
                     }
-                    Tool(Icons.Outlined.Close, "关闭", action = close)
+                    Tool(Icons.Outlined.Close, "Close", action = close)
                 }
                 body()
             }
@@ -56,7 +56,7 @@ class FilePrompt(val title: String, val suggested: String?, val extension: Strin
 }
 
 suspend fun Workspace.chooseLocal(title: String, suggested: String? = null, extension: String? = null): File? {
-    check(prompt == null) { "请先完成文件选择" }
+    check(prompt == null) { "Finish selecting a file first" }
     val request = FilePrompt(title, suggested, extension)
     prompt = request
     return try { request.result.await() } finally { if (prompt === request) prompt = null }
@@ -75,7 +75,7 @@ fun Workspace.LocalPicker() {
             var overwrite by remember(dir, name) { mutableStateOf(false) }
             val save = request.suggested != null
             fun navigate(folder: File) {
-                if (!folder.isDirectory) { warning = "无法打开该目录"; return }
+                if (!folder.isDirectory) { warning = "Cannot open this folder"; return }
                 dir = folder.absoluteFile.normalize()
                 path = dir.path
                 if (!save) name = ""
@@ -85,21 +85,21 @@ fun Workspace.LocalPicker() {
             fun submit() {
                 val file = File(dir,name)
                 when {
-                    !validLeaf(name) || '\\' in name || ':' in name -> warning = "请选择文件或输入有效文件名"
+                    !validLeaf(name) || '\\' in name || ':' in name -> warning = "Select a file or enter a valid file name"
                     file.isDirectory -> navigate(file)
-                    !save && !file.isFile -> warning = "文件不存在"
-                    request.extension != null && !name.endsWith(request.extension,true) -> warning = "需要以 ${request.extension} 结尾"
-                    save && file.exists() && !overwrite -> { overwrite = true; warning = "文件已存在，再次确认将覆盖" }
+                    !save && !file.isFile -> warning = "File not found"
+                    request.extension != null && !name.endsWith(request.extension,true) -> warning = "File name must end in ${request.extension}"
+                    save && file.exists() && !overwrite -> { overwrite = true; warning = "File already exists. Confirm to replace it." }
                     else -> { lastFolder = dir; request.result.complete(file) }
                 }
             }
             Bar(44) {
                 val roots = remember { File.listRoots().toList() }
-                Menu(roots.map { it.path }, { navigate(roots[it]) }) { Tool(Icons.Outlined.Storage,"磁盘", action = it) }
-                Tool(Icons.Outlined.Home,"主目录") { navigate(home) }
-                Tool(Icons.Outlined.ArrowUpward,"上一级") { dir.parentFile?.let(::navigate) }
+                Menu(roots.map { it.path }, { navigate(roots[it]) }) { Tool(Icons.Outlined.Storage,"Drives", action = it) }
+                Tool(Icons.Outlined.Home,"Home") { navigate(home) }
+                Tool(Icons.Outlined.ArrowUpward,"Up one level") { dir.parentFile?.let(::navigate) }
                 PathField(path, { path = it }) { navigate(File(path)) }
-                Tool(Icons.Outlined.ArrowForward,"前往") { navigate(File(path)) }
+                Tool(Icons.Outlined.ArrowForward,"Go") { navigate(File(path)) }
             }
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 key(dir) {
@@ -109,7 +109,7 @@ fun Workspace.LocalPicker() {
                             dir.listFiles()?.map { it to it.isDirectory }
                                 ?.sortedWith(compareBy({ !it.second }, { it.first.name.lowercase() }))
                         }
-                        if (files == null) warning = "无权读取此目录"
+                        if (files == null) warning = "Cannot read this folder"
                     }
                     val scroll = rememberLazyListState()
                     LazyColumn(Modifier.fillMaxSize(), state = scroll) {
@@ -129,7 +129,7 @@ fun Workspace.LocalPicker() {
             if (warning.isNotEmpty()) Label(warning, amber, mod = Modifier.padding(10.dp))
             Bar(48) {
                 PathField(name, { name = it }, ::submit)
-                Tool(Icons.Outlined.Check, if (overwrite) "确认覆盖" else if (save) "保存" else "打开", true, true, ::submit)
+                Tool(Icons.Outlined.Check, if (overwrite) "Confirm overwrite" else if (save) "Save" else "Open", true, true, ::submit)
             }
         }
     }

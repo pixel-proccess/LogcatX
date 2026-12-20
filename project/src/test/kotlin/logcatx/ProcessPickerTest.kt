@@ -7,16 +7,16 @@ import javax.swing.SwingUtilities
 import kotlin.test.*
 
 class ProcessPickerTest {
-    private val device = AdbDevice("demo", "Android", "device", "1")
+    private val device = AdbDevice("test", "Android", "device", "1")
     private fun workspace() = Workspace().apply {
         select(this@ProcessPickerTest.device)
         packages = PackageIndex(listOf("package:android uid:1000"), listOf("package:com.example uid:10121"))
         append(generation, listOf(
-            demoLogs[0].copy(app = "android", uid = "1000"),
-            demoLogs[0].copy(app = "com.example:worker", uid = "10121"),
-            demoLogs[0].copy(app = "system_server", uid = "1000"),
-            demoLogs[0].copy(app = "surfaceflinger", uid = "1000"),
-            demoLogs[0].copy(app = "unknown", uid = "19999"),
+            testLog.copy(app = "android", uid = "1000"),
+            testLog.copy(app = "com.example:worker", uid = "10121"),
+            testLog.copy(app = "system_server", uid = "1000"),
+            testLog.copy(app = "surfaceflinger", uid = "1000"),
+            testLog.copy(app = "unknown", uid = "19999"),
         ))
     }
 
@@ -27,7 +27,7 @@ class ProcessPickerTest {
         val w = workspace()
         w.toggleProcessKind(AppKind.USER)
         assertEquals(1, w.visible.size)
-        w.append(w.generation, listOf(demoLogs[0].copy(app = "custom", uid = "10121")))
+        w.append(w.generation, listOf(testLog.copy(app = "custom", uid = "10121")))
         assertEquals(2, w.visible.size)
         w.toggleProcessKind(AppKind.SERVICE)
         assertEquals(4, w.visible.size)
@@ -76,7 +76,7 @@ class ProcessPickerTest {
 
     @Test fun groupsScrollOutWithProcesses() = SwingUtilities.invokeAndWait {
         val w = workspace()
-        w.append(w.generation, List(60) { demoLogs[0].copy(app = "test.$it") })
+        w.append(w.generation, List(60) { testLog.copy(app = "test.$it") })
         val scene = ImageComposeScene(width = 352, height = 436) { w.ProcessOptions {} }
         try {
             val start = System.nanoTime()

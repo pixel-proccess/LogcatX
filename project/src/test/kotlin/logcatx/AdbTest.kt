@@ -70,9 +70,11 @@ class AdbTest {
         assertTrue(w.visible.isEmpty())
         w.append(w.generation, listOf(log))
         assertEquals(1, w.visible.size)
-        w.select(null, 0)
+        w.select(null)
+        assertTrue(w.visible.isEmpty())
+        assertTrue(w.favorites.isEmpty())
         w.updateDevices(devices)
-        assertTrue(w.demoMode)
+        assertEquals("usb1", w.active?.serial)
     }
 
     @Test
@@ -80,7 +82,7 @@ class AdbTest {
         val w = Workspace()
         w.updateDevices(devices)
         w.append(w.generation, listOf(log))
-        w.current.frozen = w.source
+        w.current.frozen = w.logs
         w.append(w.generation, List(5100) { log })
         assertEquals(1, w.visible.size)
         w.current.frozen = null

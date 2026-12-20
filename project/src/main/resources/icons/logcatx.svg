@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <title>Logcat X</title>
+  <rect x="2" y="2" width="124" height="124" rx="30" fill="#14192F"/>
+  <rect x="3" y="3" width="122" height="122" rx="29" fill="none" stroke="#363E64" stroke-width="2"/>
+  <g fill="none" stroke-linecap="round">
+    <path d="M25 28 C58 28 63 85 103 85" stroke="#B9BFFF" stroke-width="8"/>
+    <path d="M25 44 C62 44 66 101 103 101" stroke="#7685FF" stroke-width="8"/>
+    <path d="M25 95 C59 95 65 34 99 34" stroke="#14192F" stroke-width="23"/>
+    <path d="M25 95 C59 95 65 34 99 34" stroke="#54EBD0" stroke-width="11"/>
+  </g>
+  <circle cx="99" cy="34" r="16" fill="#14192F"/>
+  <circle cx="99" cy="34" r="11" fill="#FFCC68"/>
+</svg>

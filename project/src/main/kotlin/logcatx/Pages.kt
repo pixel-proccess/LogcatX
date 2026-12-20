@@ -11,7 +11,6 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.material.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.HelpOutline
-import androidx.compose.material.icons.automirrored.outlined.ViewSidebar
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -35,184 +34,90 @@ private fun Item(content: @Composable RowScope.() -> Unit) {
 fun Workspace.OtherPages() {
     Column(Modifier.fillMaxSize()) {
         Bar(40) {
-            Label(listOf("", "文件管理", "应用管理", "设备信息", "收藏", "设置")[page], bold = true)
+            Label(listOf("", "File manager", "App manager", "Device info", "Favorites", "Settings")[page], bold = true)
             Space()
             Label(title, muted)
         }
-        if (page == 1 && !demoMode) {
+        if (page == 1) {
             RemoteFiles()
             return@Column
         }
-        if (page == 2 && !demoMode) {
+        if (page == 2) {
             InstalledApps()
             return@Column
         }
         Column(Modifier.verticalScroll(rememberScrollState())) {
-            if (!demoMode && page in 1..3) {
-                when (page) {
-                    3 -> {
+            when (page) {
+                3 -> {
+                    Item {
+                        Label("Device status")
+                        Space()
+                        Label(connection, accent)
+                    }
+                    Item {
+                        Label("Serial number")
+                        Space()
+                        Label(active?.serial ?: "—")
+                    }
+                    Item {
+                        Label("ADB")
+                        Space()
+                        Label(findAdb() ?: "Not found", muted)
+                    }
+                }
+                4 -> {
+                    Bar(45) { Label("Saved queries", accent) }
+                    if (favorites.isEmpty()) Item { Label("Click the star in the filter bar to save a query", muted) }
+                    favorites.forEach { q ->
                         Item {
-                            Label("设备状态")
-                            Space()
-                            Label(connection, accent)
+                            Icon(Icons.Outlined.Star, null, tint = amber)
+                            Label(q, mod = Modifier.weight(1f))
+                            Tool(Icons.Outlined.PlayArrow, "Apply query") { search(q) }
+                            Tool(Icons.Outlined.DeleteOutline, "Remove") { favorites.remove(q) }
                         }
+                    }
+                    Bar(45) { Label("Flagged entries", accent) }
+                    if (marks.isEmpty()) Item { Label("Click the flag in log details to mark an entry", muted) }
+                    marks.forEach { (id, r) ->
                         Item {
-                            Label("序列号")
-                            Space()
-                            Label(active?.serial ?: "—")
-                        }
-                        Item {
-                            Label("ADB")
-                            Space()
-                            Label(findAdb() ?: "未找到", muted)
+                            Label(r.time, muted)
+                            Label(r.tag, accent)
+                            Label(r.message, mod = Modifier.weight(1f))
+                            Tool(Icons.Outlined.MyLocation, "Go to entry") {
+                                chooseProcess()
+                                current.frozen =
+                                    if (logs.none { it.id == id }) listOf(r) else null
+                                search("", id)
+                            }
+                            Tool(Icons.Outlined.Close, "Remove") { marks.remove(id) }
                         }
                     }
                 }
-            } else
-                when (page) {
-                    1 -> Files()
-                    2 -> {
-                        Bar(50) {
-                            Label("示例应用")
-                            Space()
-                            Tool(Icons.Outlined.Add, "安装 APK") { demo() }
+                5 -> {
+                    Bar(45) { Label("Log display", accent) }
+                    Item {
+                        Label("Wrap lines")
+                        Space()
+                        Switch(wrap, { wrap = it })
+                    }
+                    Item {
+                        Label("Auto-scroll")
+                        Space()
+                        Tool(Icons.Outlined.VerticalAlignBottom, "Follow latest", true, current.follow) {
+                            setScrollMode(true)
                         }
-                        listOf(0, 2).forEach { i ->
-                            Item {
-                                KindIcon(if (i == 0) AppKind.USER else AppKind.SYSTEM)
-                                Label(if (i == 0) "Stride" else "系统界面")
-                                Label(apps[i], muted, mod = Modifier.weight(1f))
-                                Tool(Icons.Outlined.Terminal, "查看日志") {
-                                    chooseProcess(apps[i])
-                                    search("")
-                                }
-                            }
+                        Tool(Icons.Outlined.PushPin, "Keep position", true, !current.follow) {
+                            setScrollMode(false)
                         }
                     }
-                    3 -> {
-                        listOf(
-                                "型号" to devices[device],
-                                "Android 版本" to if (device == 0) "15" else "14",
-                                "连接方式" to if (device == 0) "USB" else "模拟器",
-                                "电池电量" to "87%",
-                                "可用存储" to "83.2 GB / 128 GB",
-                            )
-                            .forEach { (key, value) ->
-                                Item {
-                                    Label(key)
-                                    Space()
-                                    Label(value, accent)
-                                }
-                            }
-                        Item {
-                            Tool(Icons.Outlined.PhotoCamera, "截图") { preview = true }
-                            Tool(Icons.AutoMirrored.Outlined.ViewSidebar, "切换投屏") {
-                                mirror = !mirror
-                            }
-                        }
+                    Item {
+                        Label("Show device panel")
+                        Space()
+                        Switch(mirror, { mirror = it })
                     }
-                    4 -> {
-                        Bar(45) { Label("常用查询", accent) }
-                        if (favorites.isEmpty()) Item { Label("在过滤栏点击星标添加查询", muted) }
-                        favorites.forEach { q ->
-                            Item {
-                                Icon(Icons.Outlined.Star, null, tint = amber)
-                                Label(q, mod = Modifier.weight(1f))
-                                Tool(Icons.Outlined.PlayArrow, "应用") { search(q) }
-                                Tool(Icons.Outlined.DeleteOutline, "移除") { favorites.remove(q) }
-                            }
-                        }
-                        Bar(45) { Label("标记日志", accent) }
-                        if (marks.isEmpty()) Item { Label("点击日志详情中的旗帜即可标记", muted) }
-                        marks.forEach { (id, r) ->
-                            Item {
-                                Label(r.time, muted)
-                                Label(r.tag, accent)
-                                Label(r.message, mod = Modifier.weight(1f))
-                                Tool(Icons.Outlined.MyLocation, "定位") {
-                                    chooseProcess()
-                                    current.frozen =
-                                        if (source.none { it.id == id }) listOf(r) else null
-                                    search("", id)
-                                }
-                                Tool(Icons.Outlined.Close, "移除") { marks.remove(id) }
-                            }
-                        }
-                    }
-                    5 -> {
-                        Bar(45) { Label("日志显示", accent) }
-                        Item {
-                            Label("自动换行")
-                            Space()
-                            Switch(wrap, { wrap = it })
-                        }
-                        Item {
-                            Label("日志滚动方式")
-                            Space()
-                            Tool(Icons.Outlined.VerticalAlignBottom, "跟随最新", true, current.follow) {
-                                setScrollMode(true)
-                            }
-                            Tool(Icons.Outlined.PushPin, "停在当前位置", true, !current.follow) {
-                                setScrollMode(false)
-                            }
-                        }
-                        Item {
-                            Label("显示设备面板")
-                            Space()
-                            Switch(mirror, { mirror = it })
-                        }
-                        Item { Label("Logcat X  ·  Compose Desktop", muted) }
-                    }
+                    Item { Label("Logcat X  ·  Compose Desktop", muted) }
                 }
-        }
-    }
-}
-
-@Composable
-private fun Workspace.Files() {
-    var folder by remember(device) { mutableStateOf("") }
-    Bar(50) {
-        Tool(Icons.Outlined.ArrowUpward, "上一级") { folder = "" }
-        Label("/sdcard/$folder", mod = Modifier.weight(1f))
-        Tool(Icons.Outlined.FileUpload, "上传") { demo() }
-        Tool(Icons.Outlined.FileDownload, "下载") { demo() }
-    }
-    Item {
-        Label("名称", muted, mod = Modifier.weight(2f))
-        for (title in listOf("类型", "大小", "修改时间")) Label(title, muted, mod = Modifier.weight(1f))
-    }
-    val root = folder.isEmpty()
-    val names =
-        if (root)
-            listOf(
-                "Android",
-                "DCIM",
-                "Documents",
-                "Download",
-                "Movies",
-                "Music",
-                "Pictures",
-                "Recordings",
-            )
-        else listOf(if (folder == "DCIM") "Camera.jpg" else "stride-demo.json")
-    names.forEach { name ->
-        Item {
-            Row(
-                Modifier.weight(2f)
-                    .clickable { if (root) folder = name else demo() }
-                    .padding(vertical = 10.dp)
-            ) {
-                Icon(
-                    if (root) Icons.Outlined.Folder else Icons.Outlined.Description,
-                    null,
-                    Modifier.size(18.dp),
-                    accent,
-                )
-                Label("   $name")
             }
-            Label(if (root) "文件夹" else "文件", mod = Modifier.weight(1f))
-            Label(if (root) "—" else "824 KB", mod = Modifier.weight(1f))
-            Label("今天 09:41", muted, mod = Modifier.weight(1f))
         }
     }
 }
@@ -225,7 +130,7 @@ fun KindIcon(kind: AppKind?) {
         AppKind.SERVICE -> amber
         else -> muted
     }
-    val title = kind?.label ?: "未分类"
+    val title = kind?.label ?: "Unclassified"
     val density = LocalDensity.current
     Hint(title) {
         if (kind == null) {
@@ -267,7 +172,7 @@ private fun Workspace.InstalledApps() {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(7.dp),
             ) {
-                if (kind == null) Hint("全部应用") { Icon(Icons.Outlined.Apps, "全部应用", Modifier.size(18.dp), fg) }
+                if (kind == null) Hint("All apps") { Icon(Icons.Outlined.Apps, "All apps", Modifier.size(18.dp), fg) }
                 else KindIcon(kind)
                 Label(count.toString(), fg, 12)
             }
@@ -278,22 +183,22 @@ private fun Workspace.InstalledApps() {
                 .border(1.dp, line, round).padding(start = 9.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(Icons.Outlined.Search, "搜索应用", Modifier.size(17.dp), muted)
+            Icon(Icons.Outlined.Search, "Search apps", Modifier.size(17.dp), muted)
             Spacer(Modifier.width(7.dp))
             Box(Modifier.weight(1f)) {
-                if (query.isEmpty()) Label("名称 / 包名 / UID", muted, 12)
+                if (query.isEmpty()) Label("Name / package / UID", muted, 12)
                 BasicTextField(query, { query = it }, Modifier.fillMaxWidth(), singleLine = true,
                     cursorBrush = SolidColor(accent), textStyle = TextStyle(color = fg, fontSize = 13.sp))
             }
-            if (query.isNotEmpty()) Tool(Icons.Outlined.Close, "清除搜索") { query = "" }
+            if (query.isNotEmpty()) Tool(Icons.Outlined.Close, "Clear search") { query = "" }
         }
-        Tool(Icons.Outlined.Refresh, "刷新应用列表") { packageRefresh++ }
+        Tool(Icons.Outlined.Refresh, "Refresh apps") { packageRefresh++ }
     }
     val status = when {
         active?.online != true -> connection
-        packageError -> "无法读取应用列表，请刷新重试"
-        loadingApps -> "正在读取应用信息…"
-        index != null && !index.hasLabels -> "设备未返回应用名称，当前显示包名和版本号"
+        packageError -> "Cannot load apps. Refresh and try again."
+        loadingApps -> "Loading app info…"
+        index != null && !index.hasLabels -> "App names unavailable. Showing packages and versions."
         else -> null
     }
     if (status != null) Bar(30) { Label(status, if (packageError) amber else muted, 12) }
@@ -314,7 +219,7 @@ private fun Workspace.InstalledApps() {
             }
         }
         VerticalScrollbar(rememberScrollbarAdapter(list), Modifier.align(Alignment.CenterEnd).fillMaxHeight())
-        if (filtered.isEmpty() && status == null) Label("没有匹配的应用", muted, mod = Modifier.align(Alignment.Center))
+        if (filtered.isEmpty() && status == null) Label("No matching apps", muted, mod = Modifier.align(Alignment.Center))
     }
 }
 
@@ -352,7 +257,7 @@ private fun AppHeader(order: AppOrder, sort: (AppColumn) -> Unit) {
                 Label(column.title, if (selected) accent else muted)
                 if (selected) Icon(
                     if (order.ascending) Icons.Outlined.ArrowUpward else Icons.Outlined.ArrowDownward,
-                    if (order.ascending) "升序" else "降序",
+                    if (order.ascending) "Ascending" else "Descending",
                     Modifier.size(14.dp), accent,
                 )
             }
@@ -375,10 +280,10 @@ private fun AppRow(entry: InstalledApp, action: (AppAction) -> Unit, openLog: ()
         Label(entry.userId.toString(), muted, mod = columnWidth(AppColumn.USER))
         Label(entry.uid.ifBlank { "—" }, muted, mod = columnWidth(AppColumn.UID))
         Row(Modifier.width(124.dp)) {
-            Tool(Icons.Outlined.Terminal, "查看应用日志", action = openLog)
-            Tool(Icons.Outlined.FileDownload, "导出 APK") { action(AppAction.EXPORT) }
-            Tool(Icons.Outlined.FolderOpen, "打开缓存目录") { action(AppAction.CACHE) }
-            Tool(Icons.Outlined.Key, "权限清单") { action(AppAction.PERMISSIONS) }
+            Tool(Icons.Outlined.Terminal, "View app logs", action = openLog)
+            Tool(Icons.Outlined.FileDownload, "Export APK") { action(AppAction.EXPORT) }
+            Tool(Icons.Outlined.FolderOpen, "Open cache folder") { action(AppAction.CACHE) }
+            Tool(Icons.Outlined.Key, "Permissions") { action(AppAction.PERMISSIONS) }
         }
     }
 }

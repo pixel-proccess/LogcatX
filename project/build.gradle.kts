@@ -1,4 +1,6 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.jetbrains.compose.desktop.application.dsl.TargetFormat
+import java.security.MessageDigest
 
 plugins {
     kotlin("jvm") version "2.3.0"
@@ -57,5 +59,48 @@ compose.desktop {
     application {
         mainClass = "logcatx.MainKt"
         jvmArgs += listOf("--enable-native-access=ALL-UNNAMED")
+        nativeDistributions {
+            targetFormats(TargetFormat.Exe)
+            packageName = "Logcat X"
+            packageVersion = project.version.toString()
+            vendor = "WOIOIOW"
+            description = "Standalone Android log viewer and device debugging tool"
+            modules("java.prefs", "jdk.unsupported", "jdk.charsets", "jdk.crypto.ec")
+            windows {
+                iconFile.set(project.file("packaging/logcatx.ico"))
+                perUserInstall = true
+                menu = true
+                shortcut = true
+                upgradeUuid = "e7937125-493b-44fc-9162-9c7ba2fd3999"
+            }
+        }
+    }
+}
+
+val releaseVersion = project.version.toString()
+val exeFolder = layout.buildDirectory.dir("compose/binaries/main/exe")
+val releaseFolder = layout.projectDirectory.dir("../tmp/releases/v$releaseVersion")
+
+tasks.register("windowsRelease") {
+    group = "distribution"
+    description = "Test and stage a Windows x64 installer and SHA-256 checksum for GitHub Releases"
+    dependsOn("build", "packageExe")
+    doLast {
+        check(System.getProperty("os.arch") in setOf("amd64", "x86_64")) { "Use an x64 JDK" }
+        val installer = exeFolder.get().file("Logcat X-$releaseVersion.exe").asFile
+        val target = releaseFolder.file("LogcatX-$releaseVersion-windows-x64.exe").asFile
+        installer.copyTo(target, overwrite = true)
+        val digest = MessageDigest.getInstance("SHA-256")
+        target.inputStream().buffered().use { stream ->
+            val buffer = ByteArray(65536)
+            while (true) {
+                val count = stream.read(buffer)
+                if (count < 0) break
+                digest.update(buffer, 0, count)
+            }
+        }
+        val hash = digest.digest().joinToString("") { "%02x".format(it) }
+        target.resolveSibling(target.name + ".sha256").writeText("$hash  ${target.name}\n")
+        logger.lifecycle("Release files: ${target.parent}")
     }
 }

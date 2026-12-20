@@ -30,7 +30,7 @@ internal fun InstalledApp.checkedPackage(): String {
 suspend fun AdbClient.declaredPermissions(serial: String, app: InstalledApp): List<AppPermission> {
     val lines = output("-s", serial, "shell", "dumpsys", "package", app.checkedPackage())
     val start = lines.indexOfFirst { it.trim() == "requested permissions:" }
-    if (start < 0) throw IOException("设备未返回权限清单")
+    if (start < 0) throw IOException("The device did not return a permission list")
     val indent = lines[start].takeWhile { it.isWhitespace() }.length
     return lines.drop(start + 1).takeWhile { it.takeWhile(Char::isWhitespace).length > indent }
         .map { AppPermission(it.trim().substringBefore(':'), null) }.distinct().sortedBy { it.name }
@@ -39,7 +39,7 @@ suspend fun AdbClient.declaredPermissions(serial: String, app: InstalledApp): Li
 suspend fun AdbClient.apkPaths(serial: String, app: InstalledApp): List<String> {
     val paths = output("-s", serial, "shell", "pm", "path", "--user", app.userId.toString(), app.checkedPackage())
         .filter { it.startsWith("package:/") }.map { it.removePrefix("package:").trim() }.distinct()
-    if (paths.isEmpty() || paths.any { !it.endsWith(".apk") }) throw IOException("未找到可导出的 APK")
+    if (paths.isEmpty() || paths.any { !it.endsWith(".apk") }) throw IOException("No APK available to export")
     return paths
 }
 
@@ -52,7 +52,7 @@ suspend fun AdbClient.exportApks(serial: String, paths: List<String>, target: Fi
             suspend fun pull(remote: String, local: File) {
                 output("-s", serial, "pull", remote, local.absolutePath, timeout = 300000)
                 ZipFile(local).use {
-                    if (it.getEntry("AndroidManifest.xml") == null) throw IOException("APK 文件不完整")
+                    if (it.getEntry("AndroidManifest.xml") == null) throw IOException("Incomplete APK")
                 }
             }
             if (paths.size == 1) {
@@ -64,7 +64,7 @@ suspend fun AdbClient.exportApks(serial: String, paths: List<String>, target: Fi
                         zip.setLevel(0)
                         for (path in paths) {
                             val name = path.substringAfterLast('/')
-                            if (name.contains('\\') || name.contains(':')) throw IOException("无效的分包名称")
+                            if (name.contains('\\') || name.contains(':')) throw IOException("Invalid split APK name")
                             pull(path, temp.toFile())
                             zip.putNextEntry(ZipEntry(name))
                             temp.toFile().inputStream().use { it.copyTo(zip) }

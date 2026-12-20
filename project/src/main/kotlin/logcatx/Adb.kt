@@ -19,10 +19,10 @@ data class AdbDevice(
     val status
         get() =
             when (state) {
-                "device" -> "已连接"
-                "unauthorized" -> "待授权，请在设备上允许 USB 调试"
-                "offline" -> "离线"
-                "missing" -> "已断开，等待重连"
+                "device" -> "Connected"
+                "unauthorized" -> "Allow USB debugging on your device"
+                "offline" -> "Offline"
+                "missing" -> "Disconnected. Waiting to reconnect…"
                 else -> state
             }
 
@@ -105,10 +105,10 @@ fun findAdb(): String? {
 }
 
 enum class AppKind(val label: String) {
-    SYSTEM("系统应用"),
-    USER("用户安装"),
-    SERVICE("系统服务"),
-    OTHER("其他进程"),
+    SYSTEM("System apps"),
+    USER("User-installed apps"),
+    SERVICE("System services"),
+    OTHER("Other processes"),
 }
 
 data class InstalledApp(
@@ -197,19 +197,19 @@ class AdbClient(val executable: String) {
                     lines
                 }
             }
-        } ?: throw IOException("ADB 响应超时")
+        } ?: throw IOException("ADB timed out")
 
     suspend fun devices() = parseDevices(output("devices", "-l"))
 
     suspend fun packageIndex(serial: String, labels: Boolean = false): PackageIndex {
         val user = output("-s", serial, "shell", "am", "get-current-user")
-            .firstNotNullOfOrNull { it.trim().toIntOrNull() } ?: throw IOException("无法读取当前用户")
+            .firstNotNullOfOrNull { it.trim().toIntOrNull() } ?: throw IOException("Could not read the current user")
         suspend fun packages(flag: String) =
             output("-s", serial, "shell", "pm", "list", "packages", flag,
                 "-U", "--show-versioncode", "--user", user.toString())
         val system = packages("-s")
         val installed = packages("-3")
-        if (system.none { it.startsWith("package:") }) throw IOException("无法读取系统应用列表")
+        if (system.none { it.startsWith("package:") }) throw IOException("Could not list system apps")
         val extra = if (!labels) emptyList() else try {
             readLabels(serial, user)
         } catch (_: IOException) {
@@ -222,7 +222,7 @@ class AdbClient(val executable: String) {
         val jar = File.createTempFile("logcatx-", ".jar")
         val remote = "/data/local/tmp/logcatx-${java.util.UUID.randomUUID()}.jar"
         try {
-            val stream = javaClass.getResourceAsStream("/logcatx-labels.jar") ?: throw IOException("缺少应用名称读取组件")
+            val stream = javaClass.getResourceAsStream("/logcatx-labels.jar") ?: throw IOException("App label helper missing")
             stream.use { input -> jar.outputStream().use { input.copyTo(it) } }
             output("-s", serial, "push", jar.absolutePath, remote)
             // Only the generated path and numeric user ID enter the Android shell.

@@ -3,8 +3,8 @@ package logcatx
 import kotlin.test.*
 
 class AppSortTest {
-    private val first = InstalledApp("a", AppKind.SYSTEM, 10, "10000", "101", "1.10", "中国")
-    private val second = InstalledApp("b", AppKind.USER, 2, "999", "90", "1.9", "安卓")
+    private val first = InstalledApp("a", AppKind.SYSTEM, 10, "10000", "101", "1.10", "Clock")
+    private val second = InstalledApp("b", AppKind.USER, 2, "999", "90", "1.9", "Android")
 
     @Test fun toggleEveryColumn() {
         val rows = listOf(first, second)

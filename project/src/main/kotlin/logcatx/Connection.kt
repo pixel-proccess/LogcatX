@@ -25,14 +25,14 @@ fun Workspace.ObserveAdb() {
             val adb = client ?: withContext(Dispatchers.IO) { findAdb()?.let(::AdbClient) }
             client = adb
             if (adb == null) {
-                scanMessage = "未找到 ADB，请配置 ADB_PATH 或 Android SDK"
+                scanMessage = "ADB not found. Set ADB_PATH or configure the Android SDK."
             } else {
                 try {
                     val found = adb.devices()
-                    scanMessage = "未检测到设备，请连接手机并开启 USB 调试"
+                    scanMessage = "No devices found. Connect a device and enable USB debugging."
                     updateDevices(found)
                 } catch (e: IOException) {
-                    scanMessage = "ADB 检测失败：${e.message}"
+                    scanMessage = "ADB scan failed: ${e.message}"
                     updateDevices(emptyList())
                     client = null
                 }
@@ -61,12 +61,12 @@ fun Workspace.ObserveAdb() {
         val target = active?.takeIf { it.online } ?: return@LaunchedEffect
         val epoch = generation
         while (isActive && generation == epoch) {
-            streamMessage = "正在启动 Logcat…"
+            streamMessage = "Starting Logcat…"
             try {
                 adb.stream(target.serial, lastId > 0) { append(epoch, it) }
-                if (generation == epoch) streamMessage = "日志流中断，正在重试"
+                if (generation == epoch) streamMessage = "Log stream interrupted. Retrying…"
             } catch (e: IOException) {
-                if (generation == epoch) streamMessage = "正在重试：${e.message}"
+                if (generation == epoch) streamMessage = "Retrying: ${e.message}"
             }
             delay(2000)
         }
@@ -76,21 +76,10 @@ fun Workspace.ObserveAdb() {
 @Composable
 fun Workspace.DeviceSelector() {
     val found = discovered
-    val options =
-        found.map { "${it.name}  ·  ${it.status}" } +
-            listOf("ADB 自动检测") +
-            devices.map { "演示 · $it" }
-    Menu(
-        options,
-        { index ->
-            when {
-                index < found.size -> select(found[index])
-                index == found.size ->
-                    select(found.firstOrNull { it.online } ?: found.firstOrNull())
-                else -> select(null, index - found.size - 1)
-            }
-        },
-    ) { open ->
+    val options = found.map { "${it.name}  ·  ${it.status}" } + "Auto-detect via ADB"
+    Menu(options, { index ->
+        select(found.getOrNull(index) ?: found.firstOrNull { it.online } ?: found.firstOrNull())
+    }) { open ->
         Row(
             Modifier.widthIn(max = 285.dp)
                 .height(33.dp)
@@ -101,9 +90,9 @@ fun Workspace.DeviceSelector() {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(9.dp),
         ) {
-            Dot(if (demoMode || active?.online == true) green else amber)
-            Label(active?.name ?: if (demoMode) title else "选择设备", mod = Modifier.weight(1f))
-            Icon(Icons.Outlined.KeyboardArrowDown, "选择设备", Modifier.size(16.dp))
+            Dot(if (active?.online == true) green else amber)
+            Label(active?.name ?: "Select device", mod = Modifier.weight(1f))
+            Icon(Icons.Outlined.KeyboardArrowDown, "Select device", Modifier.size(16.dp))
         }
     }
 }

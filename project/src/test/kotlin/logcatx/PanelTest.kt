@@ -11,7 +11,7 @@ class PanelTest {
     fun filterByIconAndOpenProcessLog() =
         javax.swing.SwingUtilities.invokeAndWait {
             val w = Workspace().apply {
-                select(AdbDevice("demo", "Android", "device", "1"))
+                select(AdbDevice("test", "Android", "device", "1"))
                 page = 2
                 packages = PackageIndex(
                     listOf("package:android versionCode:37 uid:1000"),
@@ -19,7 +19,7 @@ class PanelTest {
                     metadata = listOf("LX\tandroid\t17\tAndroid 系统", "LX\tcom.stride.run\t2.1\tStride"),
                 )
                 append(generation, listOf("android", "system_server").map {
-                    demoLogs.first().copy(app = it)
+                    testLog.copy(app = it)
                 })
             }
             val scene = ImageComposeScene(width = 800, height = 300) { w.OtherPages() }
@@ -53,7 +53,7 @@ class PanelTest {
                 assertEquals("com.stride.run", w.processFilter)
                 assertTrue(w.packageScope)
                 assertTrue(w.visible.isEmpty())
-                w.append(w.generation, listOf(demoLogs.first().copy(app = "com.stride.run:sync")))
+                w.append(w.generation, listOf(testLog.copy(app = "com.stride.run:sync")))
                 assertEquals(1, w.visible.size)
                 assertEquals(0, w.page)
             } finally {
@@ -64,7 +64,11 @@ class PanelTest {
     @Test
     fun dragBothDividers() =
         javax.swing.SwingUtilities.invokeAndWait {
-            val workspace = Workspace().apply { select(null, 0) }
+            val workspace = Workspace().apply {
+                select(AdbDevice("test", "Android", "device", "1"))
+                append(generation, listOf(testLog))
+                current.selected = logs.first().id
+            }
             val scene = ImageComposeScene(width = 1300, height = 700) { workspace.WorkspaceBody {} }
             try {
                 fun draw() {
