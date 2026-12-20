@@ -12,7 +12,7 @@ internal fun quoted(text: String) = "'" + text.replace("'", "'\\''") + "'"
 fun validLeaf(name: String) = name.isNotBlank() && name != "." && name != ".." &&
     name.none { it == '/' || it == '\u0000' || it == '\n' || it == '\r' }
 
-data class DeviceDir(val path: String = "/sdcard", val cache: CacheLocation? = null) {
+data class DeviceDir(val path: String = "/", val cache: CacheLocation? = null) {
     init {
         require('"' !in path)
         require(path == "/" || (path.startsWith('/') && path.drop(1).split('/').all(::validLeaf)))
@@ -46,7 +46,12 @@ data class DeviceDir(val path: String = "/sdcard", val cache: CacheLocation? = n
 }
 
 data class DeviceFile(val name: String, val directory: Boolean, val size: Long, val modified: Long,
-                      val regular: Boolean = !directory)
+                      val regular: Boolean = !directory, val access: String = "---",
+                      val link: Boolean = false, val identity: String = "") {
+    val editable get() = !link && (directory || regular) && '"' !in name
+}
+
+data class DirectoryListing(val access: String, val entries: List<DeviceFile>)
 
 internal fun parseDeviceFile(line: String): DeviceFile? {
     val parts = line.split(' ', limit = 4)
@@ -55,14 +60,74 @@ internal fun parseDeviceFile(line: String): DeviceFile? {
     val name = parts[3].drop(2)
     if (!validLeaf(name)) return null
     return DeviceFile(name, type == 0x4000, parts[1].toLongOrNull() ?: return null,
-        parts[2].toLongOrNull() ?: return null, type == 0x8000)
+        parts[2].toLongOrNull() ?: return null, type == 0x8000, link = type == 0xa000)
 }
 
-suspend fun AdbClient.listDirectory(serial: String, dir: DeviceDir): List<DeviceFile> {
-    // Run stat in batches. Exclude line breaks so a name cannot forge a second listing record.
-    val script = "find . -maxdepth 1 -mindepth 1 ! -name '*\n*' ! -name '*\r*' -exec stat -c '%f %s %Y %n' {} +"
-    return output("-s",serial,"shell","-T",dir.command(script),timeout=30000)
-        .mapNotNull(::parseDeviceFile).sortedWith(compareBy({ !it.directory }, { it.name.lowercase() }))
+// Android's shell tests access as the current user (including run-as). Batch stat calls
+// and keep readable siblings when SELinux prevents stat on individual root entries.
+private val listingScript = $$"""
+    test -r . && test -x . || { echo 'Permission denied' >&2; exit 1; }
+    set --
+    for f in . ./* ./.[!.]* ./..?*; do
+        case "$f" in *$'\n'*|*$'\r'*) continue;; esac
+        test -e "$f" || test -L "$f" || continue
+        r=-; w=-; x=-; d=-
+        test -r "$f" && r=r
+        test -w "$f" && w=w
+        test -x "$f" && x=x
+        test -d "$f" && d=d
+        print -r -- "A$r$w$x$d $f"
+        test "$f" = . && continue
+        set -- "$@" "$f"
+        if test $# -ge 96; then
+            stat -c 'M%d:%i %f %s %Y %n' "$@" 2>/dev/null
+            set --
+        fi
+    done
+    if test $# -gt 0; then stat -c 'M%d:%i %f %s %Y %n' "$@" 2>/dev/null; fi
+    true
+""".trimIndent().let {
+    // Windows process argument parsing can strip the shell's double quotes around filenames.
+    "echo ${java.util.Base64.getEncoder().encodeToString(it.toByteArray())} | base64 -d | sh"
+}
+
+internal fun parseListing(lines: List<String>): DirectoryListing {
+    val access = lines.filter { it.startsWith("A") && it.length >= 7 }
+        .associate { it.substring(6) to it.substring(1, 5) }
+    val current = access["."] ?: throw IOException("Cannot read folder permissions")
+    val files = lines.filter { it.startsWith("M") }.mapNotNull { line ->
+        val file = parseDeviceFile(line.substringAfter(' ')) ?: return@mapNotNull null
+        val flags = access["./" + file.name] ?: return@mapNotNull null
+        file.copy(access = flags.take(3), directory = file.directory || (file.link && flags.last() == 'd'),
+            identity = line.substringBefore(' ').drop(1))
+    }
+    return DirectoryListing(current.take(3), files.sortedWith(compareBy({ !it.directory }, { it.name.lowercase() })))
+}
+
+suspend fun AdbClient.readDirectory(serial: String, dir: DeviceDir): DirectoryListing =
+    withContext(Dispatchers.IO) {
+        parseListing(output("-s", serial, "shell", "-T", dir.command(listingScript), timeout = 30000))
+    }
+
+suspend fun AdbClient.listDirectory(serial: String, dir: DeviceDir) = readDirectory(serial, dir).entries
+
+internal suspend fun AdbClient.changeEntry(serial: String, dir: DeviceDir, entry: DeviceFile, newName: String?) {
+    require(entry.editable && validLeaf(entry.name) && entry.identity.matches(Regex("[0-9]+:[0-9]+")))
+    val source = quoted("./" + entry.name)
+    val kind = if (entry.directory) "-d" else "-f"
+    // A dialog can outlive a directory listing. Recheck the device and inode before
+    // changing a name that may now belong to a different item.
+    val verify = "test ! -L $source && test $kind $source && test \$(stat -c '%d:%i' $source) = '${entry.identity}'" +
+        " || { echo 'Item changed. Refresh and try again.' >&2; exit 1; }"
+    val action = if (newName == null) {
+        if (entry.directory) "rm -r $source" else "rm $source"
+    } else {
+        require(validLeaf(newName) && '"' !in newName && newName != entry.name)
+        val dest = quoted("./" + newName)
+        "test ! -e $dest && test ! -L $dest || { echo 'Name already exists' >&2; exit 1; }; " +
+            "mv -nT $source $dest && test ! -e $source"
+    }
+    output("-s", serial, "shell", "-T", dir.command("$verify; $action"), timeout = 120000)
 }
 
 // Windows adb shell treats stdin as text (Ctrl-Z is EOF). Encode private-cache transfers.

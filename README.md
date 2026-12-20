@@ -33,18 +33,24 @@ Logcat X brings live logs, app information and device files into one desktop win
 | What you want to do | Support in Logcat X |
 | --- | --- |
 | **Read device logs** | Switch between authorized devices, stream color-coded logs, combine filters, compare tabs, pause, flag and export entries. |
-| **Watch and control the phone** | **Planned.** Mirror the live screen beside the logs, operate the phone from your desktop and see which lines appear after each tap. |
+| **Watch and control the phone** | Click, hold or drag on the screen preview beside the logs. Use Back, Home and Recent apps, or save the displayed frame as a PNG. |
 | **Inspect apps** | Search installed apps for the current Android user, distinguish system and user-installed apps, sort by package, name, version, user or UID, and check permissions. |
-| **Browse files** | Open accessible folders, upload or download individual files and jump directly to an app’s cache. |
+| **Browse files** | Browse from the device root, check access, transfer files, rename or delete items and jump directly to an app’s cache. |
 | **Keep shortcuts close** | Jump from an app to its logs, export its APKs, reopen a saved query or return to a flagged entry. |
 
 ## Get started
 
-Check [Releases](https://github.com/pixel-proccess/LogcatX/releases) for Windows builds, or [build from source](#build-from-source). The Windows x64 installer includes Java. You need ADB and a connected Android device or emulator to collect logs.
+Download the [Windows EXE, Linux DEB or macOS DMG](https://github.com/pixel-proccess/LogcatX/releases) or [build from source](#build-from-source). Installers include Java. Logcat X includes ADB for Windows x64, Linux x86-64 and macOS (Intel and Apple silicon).
 
-1. Install [Android SDK Platform-Tools](https://developer.android.com/tools/releases/platform-tools). Add the directory containing `adb` to your `PATH`, or set `ADB_PATH` to the executable’s full path. When running from source, you can also set `adb.path=C:/Android/platform-tools/adb.exe` in `project/local.properties`.
+1. Launch Logcat X. It checks `ADB_PATH`, `adb.path` in `local.properties`, Android SDK locations and `PATH` in that order. If none contains an executable, it extracts and verifies the bundled ADB for your platform in your user cache. No download is needed. **Device** shows the active ADB path.
 2. Enable USB debugging, connect the device and approve the authorization prompt. Logcat X checks for devices about every two seconds. Use the model and serial number to switch devices.
 3. The first connection loads about 300 recent entries, then streams new ones. Tabs share a 5,000-entry memory buffer. A disconnect keeps the current logs while the app waits for the same device. **Switching devices clears the previous buffer and flags.**
+
+The right panel streams H.264 video over ADB at up to 60 fps, with the longer edge capped at 1280 pixels. The frame rate varies with screen activity and device performance. Mouse presses, moves and releases go directly to the device. Some phones require additional USB debugging permissions. The camera saves the displayed video frame.
+
+Opening the screen panel temporarily runs the bundled scrcpy server from `/data/local/tmp/` without installing an app. Audio and automatic clipboard sync are disabled. Switch to device info or collapse the panel to stop streaming.
+
+Closing the window lets you **Minimize to tray** or **Exit**. In the tray, logging continues and video pauses. Right-click the tray icon for **Open** or **Exit**. You can remember your choice and change it in **Settings**. On desktops without a system tray, the window minimizes normally.
 
 ### Follow a failed request
 
@@ -77,7 +83,9 @@ Open **Apps** to search by name, package or UID. The blue shield marks system ap
 | Folder | Open the app’s cache in **Files**. If the internal cache is inaccessible, Logcat X tries the external cache. |
 | Key | Search declared permissions and see the reported grant state without changing it. |
 
-**Files** starts at `/sdcard`. Click a folder or enter an absolute path. Upload from the toolbar or download from a file row. Replacing a file requires confirmation. Switching devices cancels a transfer. A disconnect may leave a temporary file behind.
+**Files** starts at `/`. Click a folder, enter an absolute path or use the shared storage shortcut for `/sdcard`. **Access** shows read (`r`), write (`w`) and execute or folder traversal (`x`) permissions for the current device user context. Hover over the letters for details.
+
+Right-click a file to choose a download destination, or a writable folder to upload a local file there. In writable locations, right-click a regular file or folder to rename or delete it. Renaming never replaces an existing item. Overwriting a file and deleting an item require confirmation. **Deleting a folder permanently removes its contents.** Switching devices cancels a transfer. A disconnect may leave a temporary file behind.
 
 <details>
 <summary>Device permissions and the app metadata helper</summary>
@@ -96,11 +104,18 @@ Logcat X uses Kotlin/JVM and Compose Desktop. Set `JAVA_HOME` to a JDK 21 instal
 | --- | --- | --- |
 | Run | `.\gradlew.bat run` | `sh gradlew run` |
 | Build and test | `.\gradlew.bat clean build` | `sh gradlew clean build` |
+| Package on the target OS | `.\gradlew.bat packageExe` | `sh gradlew packageDmg` / `sh gradlew packageDeb` |
 | Stage a Windows x64 installer and checksum | `.\gradlew.bat windowsRelease` | Windows only |
+
+## Acknowledgments
+
+The [bundled ADB files](project/src/main/resources/adb) come from Android [SDK Platform-Tools](https://developer.android.com/tools/releases/platform-tools) 37.0.3. Each platform archive includes its original `NOTICE.txt` and version metadata.
+
+Thank you to Genymobile and the [scrcpy contributors](https://github.com/Genymobile/scrcpy). Logcat X bundles the unmodified [scrcpy-server v5.1](https://github.com/Genymobile/scrcpy/releases/tag/v5.1) for Android screen capture, H.264 encoding and input injection under the [Apache License 2.0](project/src/main/resources/scrcpy/LICENSE). The Kotlin client implements the [scrcpy video and control protocols](https://github.com/Genymobile/scrcpy/blob/v5.1/doc/develop.md) and uses [FFmpeg](https://ffmpeg.org/) via [JavaCPP Presets](https://github.com/bytedeco/javacpp-presets) for desktop decoding and color conversion.
 
 ## Where next?
 
-Live screen mirroring and controls are the next step. Longer term, I’d like to bring the same log view to Linux over SSH and to embedded boards over serial connections.
+I’d like to bring the same log view to Linux over SSH and to embedded boards over serial connections.
 
 [Share a debugging story or report a bug](https://github.com/pixel-proccess/LogcatX/issues) · [Contributing](CONTRIBUTING.md) · [Windows packaging](doc/windows-release.md) · [Design research](doc/logcat-research.md)
 

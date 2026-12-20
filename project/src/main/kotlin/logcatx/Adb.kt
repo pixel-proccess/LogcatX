@@ -101,7 +101,7 @@ fun findAdb(): String? {
                 .split(File.pathSeparator)
                 .filter { it.isNotBlank() }
                 .map { File(it.trim('"'), name) }
-    return candidates.firstOrNull { it.isFile && it.canExecute() }?.absolutePath
+    return resolveAdb(candidates)
 }
 
 enum class AppKind(val label: String) {

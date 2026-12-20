@@ -19,7 +19,7 @@ Set-Location project
 ## 发布前检查
 
 1. 检查 [开源清单](open-source-checklist.md)，确认许可证、第三方声明和公开内容。构建产物保留在已忽略的 tmp 目录。
-2. 在干净的 Windows x64 环境测试安装、启动、无设备提示、ADB 连接和卸载。安装包不含 ADB，用户可安装 [Android SDK Platform-Tools](https://developer.android.com/tools/releases/platform-tools)，把目录加入 PATH，或将 ADB_PATH 设为 adb.exe 的完整路径。
+2. 在干净的 Windows x64 环境测试安装、启动、无设备提示、ADB 连接、托盘恢复和卸载。在未配置 ADB 时确认 Device 页面显示用户缓存中的内置版本。再将 ADB_PATH 设为外部 adb.exe 的完整路径，重启并确认优先使用外部版本。
 3. 当前构建未签名。若另行签名，先签名再重新生成校验文件。确保上传的文件与经过测试的文件一致。
 4. 将对应源码和图标提交并推送到 GitHub，核对目标提交与构建内容一致。
 

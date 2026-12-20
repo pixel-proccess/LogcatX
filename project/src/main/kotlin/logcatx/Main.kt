@@ -58,6 +58,7 @@ class LogTab(val number: Int, followLatest: Boolean = true) {
 }
 
 class Workspace(initialFollow: Boolean = true) {
+    internal var closing = CloseState()
     var followDefault by mutableStateOf(initialFollow)
         private set
     var appRequest by mutableStateOf<AppRequest?>(null)
@@ -88,6 +89,8 @@ class Workspace(initialFollow: Boolean = true) {
 
     var page by mutableStateOf(0)
     var mirror by mutableStateOf(true)
+    var screenVisible by mutableStateOf(true)
+    internal var client by mutableStateOf<AdbClient?>(null)
     var paneWidth by mutableStateOf(320.dp)
     var detailHeight by mutableStateOf(132.dp)
     var discovered by mutableStateOf<List<AdbDevice>>(emptyList())
@@ -509,18 +512,44 @@ fun main() {
 private fun launchDesktop() = application {
     val state = rememberWindowState(width = 1500.dp, height = 940.dp)
     val sizing = remember(state) { WindowSizing(state) }
+    val preferences = remember {
+        runCatching { java.util.prefs.Preferences.userRoot().node("logcatx") }.getOrNull()
+    }
+    val w = remember {
+        Workspace(preferences?.getBoolean("followLatest", true) ?: true).apply {
+            val saved = preferences?.get("closeAction", null)
+            closing = CloseState(CloseAction.entries.find { it.name == saved } ?: CloseAction.ASK, isTraySupported) {
+                runCatching { preferences?.put("closeAction", it.name); preferences?.flush() }
+            }
+        }
+    }
+    val closing = w.closing
+    val minimize = { state.isMinimized = true }
+    val close = { closing.request(minimize, ::exitApplication) }
+    if (closing.hasTray) {
+        Tray(icon = LogcatIcon, tooltip = "Logcat X", onAction = closing::open) {
+            Item("Open", onClick = closing::open)
+            Separator()
+            Item("Exit", onClick = ::exitApplication)
+        }
+    }
     Window(
-        onCloseRequest = ::exitApplication,
+        onCloseRequest = close,
+        visible = closing.visible,
         title = "Logcat X",
         icon = LogcatIcon,
         undecorated = true,
         state = state,
     ) {
         val windowScope = this
-        val preferences = remember {
-            runCatching { java.util.prefs.Preferences.userRoot().node("logcatx") }.getOrNull()
+        LaunchedEffect(closing.openRequest) {
+            if (closing.openRequest > 0) {
+                state.isMinimized = false
+                withFrameNanos { }
+                window.toFront()
+                window.requestFocus()
+            }
         }
-        val w = remember { Workspace(preferences?.getBoolean("followLatest", true) ?: true) }
         LaunchedEffect(w.followDefault) {
             val follow = w.followDefault
             withContext(Dispatchers.IO) {
@@ -565,7 +594,7 @@ private fun launchDesktop() = application {
                 with(w) {
                     Box {
                         Column {
-                            Header(export, windowScope, sizing, ::exitApplication)
+                            Header(export, windowScope, sizing, close)
                             Box(Modifier.weight(1f)) { WorkspaceBody(export) }
                             Status()
                         }
@@ -586,6 +615,7 @@ private fun launchDesktop() = application {
                     AppActions()
                     FileTransfers()
                     LocalPicker()
+                    if (closing.asking) closing.CloseDialog(minimize, ::exitApplication)
                     aboutPage?.let { section ->
                         DarkDialog(section.title, 528, 410, { aboutPage = null }) {
                             AboutContent(section)

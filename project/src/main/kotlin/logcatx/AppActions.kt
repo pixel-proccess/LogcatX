@@ -28,7 +28,7 @@ data class AppRequest(val app: InstalledApp, val action: AppAction, val serial: 
 fun Workspace.AppActions() {
     val request = appRequest ?: return
     val app = request.app
-    val client = remember(request) { findAdb()?.let(::AdbClient) }
+    val client = this.client
     if (request.action == AppAction.EXPORT) {
         LaunchedEffect(request) {
             try {

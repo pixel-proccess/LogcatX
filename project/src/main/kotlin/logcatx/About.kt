@@ -73,10 +73,11 @@ fun AboutContent(section: AboutPage) {
                         }
                         AboutPage.HELP -> {
                             Paragraph("Connect a device — Enable USB debugging, approve the prompt on your phone, then select the device at the top.")
+                            Paragraph("Control the device — Click, hold or drag on the live scrcpy video. Use the camera to save the displayed frame. Switch to device info or collapse the panel to stop streaming.")
                             Paragraph("Filter processes — Select categories or individual processes. Selected processes appear below the categories. Choose All processes to reset.")
                             Paragraph("Search logs — Use keywords or tag:, package:, message: and level:. Separate terms with spaces to match all of them. Use a minus sign to exclude a term, as in level:ERROR -tag:Network.")
                             Paragraph("Inspect logs — Click a row for details or use the flag to mark it. In Settings, choose whether to follow new logs or keep your position.")
-                            Paragraph("Manage files — Click the folder icon in Apps to open an app’s cache. Transfers require device permissions.")
+                            Paragraph("Manage files — Start at / or open shared storage. Hover over Access to see permissions. Right-click a file to download it or a folder to upload there. Rename and delete are available in writable locations.")
                         }
                     }
                 }

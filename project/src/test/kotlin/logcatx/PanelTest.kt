@@ -7,6 +7,31 @@ import androidx.compose.ui.unit.dp
 import kotlin.test.*
 
 class PanelTest {
+    @Test fun fileContextMenuTargetsClickedFolder() = javax.swing.SwingUtilities.invokeAndWait {
+        val w = Workspace()
+        val folder = DeviceFile("target", true, 0, 0, access = "rwx")
+        val scene = ImageComposeScene(width = 760, height = 360) {
+            w.RemoteFileRow("test", w.fileBrowser, folder, "rwx", false, true, {}, {})
+        }
+        try {
+            fun click(y: Float, button: PointerButton) {
+                val point = Offset(if (button == PointerButton.Primary) 166f else 115f, y)
+                scene.sendPointerEvent(PointerEventType.Move, point)
+                scene.sendPointerEvent(PointerEventType.Press, point, button = button)
+                scene.sendPointerEvent(PointerEventType.Release, point, button = button)
+                scene.render(System.nanoTime()).close()
+            }
+            scene.render(System.nanoTime()).close()
+            click(18f, PointerButton.Secondary)
+            assertEquals("/", w.fileBrowser.dir.path)
+            repeat(10) { scene.render(System.nanoTime() + it * 25_000_000L).close() }
+
+            click(110f, PointerButton.Primary)
+            assertEquals("/target", w.transfer?.dir?.path)
+            assertEquals("/", w.fileBrowser.dir.path)
+        } finally { scene.close() }
+    }
+
     @Test
     fun filterByIconAndOpenProcessLog() =
         javax.swing.SwingUtilities.invokeAndWait {

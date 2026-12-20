@@ -62,7 +62,8 @@ fun Workspace.OtherPages() {
                     Item {
                         Label("ADB")
                         Space()
-                        Label(findAdb() ?: "Not found", muted)
+                        val path = client?.executable ?: "Unavailable"
+                        Hint(path) { Label(path, muted) }
                     }
                 }
                 4 -> {
@@ -114,6 +115,13 @@ fun Workspace.OtherPages() {
                         Label("Show device panel")
                         Space()
                         Switch(mirror, { mirror = it })
+                    }
+                    Item {
+                        Label("When closing the window")
+                        Space()
+                        Picker(CloseAction.entries.map(closing::label), closing.action.ordinal) {
+                            closing.configure(CloseAction.entries[it])
+                        }
                     }
                     Item { Label("Logcat X  ·  Compose Desktop", muted) }
                 }

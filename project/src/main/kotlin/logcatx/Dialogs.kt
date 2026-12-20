@@ -83,6 +83,10 @@ fun Workspace.LocalPicker() {
                 overwrite = false
             }
             fun submit() {
+                if (path != dir.path) {
+                    navigate(File(path))
+                    return
+                }
                 val file = File(dir,name)
                 when {
                     !validLeaf(name) || '\\' in name || ':' in name -> warning = "Select a file or enter a valid file name"

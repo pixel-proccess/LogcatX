@@ -15,9 +15,21 @@ repositories {
 
 val dexCompiler by configurations.creating
 
+val nativePlatform = when {
+    System.getProperty("os.name").startsWith("Windows") -> "windows"
+    System.getProperty("os.name").startsWith("Mac") -> "macosx"
+    else -> "linux"
+} + "-" + when (System.getProperty("os.arch")) {
+    "aarch64", "arm64" -> "arm64"
+    else -> "x86_64"
+}
+
 dependencies {
     dexCompiler("com.android.tools:r8:8.7.18") { isTransitive = false }
     implementation(compose.desktop.currentOs)
+    implementation("org.bytedeco:ffmpeg:8.1.2-1.5.14")
+    runtimeOnly("org.bytedeco:ffmpeg:8.1.2-1.5.14:$nativePlatform")
+    runtimeOnly("org.bytedeco:javacpp:1.5.14:$nativePlatform")
     implementation("org.jetbrains.compose.material:material:1.10.0")
     implementation("org.jetbrains.compose.material:material-icons-extended:1.7.3")
     testImplementation(kotlin("test-junit"))
@@ -60,12 +72,23 @@ compose.desktop {
         mainClass = "logcatx.MainKt"
         jvmArgs += listOf("--enable-native-access=ALL-UNNAMED")
         nativeDistributions {
-            targetFormats(TargetFormat.Exe)
+            targetFormats(TargetFormat.Exe, TargetFormat.Deb, TargetFormat.Dmg)
             packageName = "Logcat X"
             packageVersion = project.version.toString()
             vendor = "WOIOIOW"
             description = "Standalone Android log viewer and device debugging tool"
             modules("java.prefs", "jdk.unsupported", "jdk.charsets", "jdk.crypto.ec")
+            linux {
+                packageName = "logcatx"
+                shortcut = true
+                debMaintainer = "pixel-proccess@users.noreply.github.com"
+            }
+            macOS {
+                bundleID = "com.github.pixel-proccess.logcatx"
+                // jpackage requires a positive major version for macOS bundles.
+                // Keep the public version in About and in the release asset name.
+                packageVersion = project.version.toString().removePrefix("0.")
+            }
             windows {
                 iconFile.set(project.file("packaging/logcatx.ico"))
                 perUserInstall = true

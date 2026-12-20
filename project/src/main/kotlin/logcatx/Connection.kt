@@ -19,13 +19,18 @@ import kotlinx.coroutines.*
 
 @Composable
 fun Workspace.ObserveAdb() {
-    var client by remember { mutableStateOf<AdbClient?>(null) }
     LaunchedEffect(Unit) {
         while (isActive) {
-            val adb = client ?: withContext(Dispatchers.IO) { findAdb()?.let(::AdbClient) }
+            val adb = try {
+                client ?: withContext(Dispatchers.IO) { findAdb()?.let(::AdbClient) }
+            } catch (e: IOException) {
+                scanMessage = "Cannot prepare bundled ADB. Set ADB_PATH or check cache permissions."
+                delay(5000)
+                continue
+            }
             client = adb
             if (adb == null) {
-                scanMessage = "ADB not found. Set ADB_PATH or configure the Android SDK."
+                scanMessage = "No ADB for this platform. Set ADB_PATH to your ADB executable."
             } else {
                 try {
                     val found = adb.devices()
